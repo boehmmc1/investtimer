@@ -140,3 +140,13 @@ der Volafly-API). Vor jeder Änderung an Server-Dateien eine Sicherung anlegen,
 - Browser-Tests nacheinander (tests/ui/testlauf.py: Sperre, nie waehrend des Scrapers :00/:30, Test-Chrome danach beenden).
 - Ausgeloggt: 30 Tage Verzoegerung (PUBLIC_DELAY_DAYS=30, DEC-018), Verlauf hoechstens 1 Jahr (DEC-019). Teilwerte `bloecke` aus
   marktstress.calculate, in history.json/stress.json/publicSnapshot.
+- Gesamtauftrag 02.12.2026 (nur Branch test bis Michels "passt"): Entscheidungen in `docs/entscheidungen.md` (E-xx).
+  Abo-Regeln/Partner/Testphase: `volafly-api/investtimer_abo.py` (Tests `tests/test_abo.py`), API `volafly-api/investtimer_api_bestellung.py`
+  (Bestellung mit SetupIntent + Abo, Abbruch, Kuendigen im Konto, Widerruf automatisch, Teilerstattung, Zahlungsmails, Testwerkzeuge ueber
+  Stripe Test Clocks; blockierende Arbeit immer im Threadpool `_it_thread`, sonst Selbstaufruf-Timeout mit dem Mailfilter).
+  Bestellseite `tools/bestellseite.py` -> `/bestellen.html` (nur mit IT_PAYWALL; Stripe-CSP nur dort, Snippet investtimer-test-sicherheit-stripe.conf;
+  braucht `/root/.investtimer/stripe-test-pk`). Testseiten `tools/testseiten.py` (Entwuerfe, /test-anleitung aus `docs/testumgebung.md`).
+  Schalter: IT_KOSTENLOS (1 Alarm, Beispielfragen), IT_KLEINUNTERNEHMER. Partner: `tools/partner.py`, Bericht `server/partner_bericht.py`
+  (Timer investtimer-partner-bericht-test, am 5.). Testkonten: `tools/testkonten.py anlegen|liste|loeschen|aufraeumen`.
+  Tests: `tests/qa/abo_integration.py`, `partner_integration.py`, `kostenlos_integration.py` (ohne Browser), `tests/ui/e2e_abo.py` (Browser);
+  naechtlich in `tools/qa_testumgebung.sh`. Stripe-Listen blenden Kunden mit Test Clock aus (test_clock-Parameter noetig).
