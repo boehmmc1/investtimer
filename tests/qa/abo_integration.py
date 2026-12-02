@@ -147,8 +147,26 @@ def aufraeumen():
     db.close()
 
 
+TESTKARTEN = ("tok_visa", "tok_mastercard", "tok_amex", "tok_visa_debit", "tok_discover")
+
+
+def kartenmerkmale_vergessen():
+    """Die Tests nutzen feste Stripe-Testkarten; "Testphase einmal je Karte" gilt bewusst auch nach Kontoloeschung.
+    Damit jeder Lauf gleich startet, werden die Merkmale dieser Testkarten vorher entfernt (nur konto.db der Testinstanz)."""
+    import hashlib as _h
+    db = sqlite3.connect(DB)
+    for tok in TESTKARTEN:
+        pm = stripe("POST", "payment_methods", {"type": "card", "card[token]": tok})
+        fp = (pm.get("card") or {}).get("fingerprint")
+        if fp:
+            db.execute("DELETE FROM test_marker WHERE merkmal=?", (_h.sha256(("investtimer-test:karte:%s" % fp.lower()).encode()).hexdigest(),))
+    db.commit()
+    db.close()
+
+
 def main():
     t0 = time.time()
+    kartenmerkmale_vergessen()
     db = sqlite3.connect(DB)
     db.execute("CREATE TABLE IF NOT EXISTS partner (code TEXT PRIMARY KEY, name TEXT NOT NULL, mail TEXT, aktiv INTEGER NOT NULL DEFAULT 1, "
                "gueltig_bis INTEGER, max_einloesungen INTEGER, angelegt INTEGER NOT NULL)")

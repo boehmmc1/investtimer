@@ -28,6 +28,8 @@ EOP
 timeout 300 python3 -m unittest tests/test_abo.py tests/test_konto.py tests/test_vertrag.py > "$QA_AUSGABE/unit.log" 2>&1; c=$?
 grep -q "^OK" "$QA_AUSGABE/unit.log" || echo "FEHL Unit-Tests" >> "$QA_AUSGABE/unit.log"; eintragen "Unit-Tests Abo" "$QA_AUSGABE/unit.log" $c
 timeout 3600 python3 tests/qa/abo_integration.py > "$QA_AUSGABE/abo_integration.log" 2>&1; eintragen "Integration Abo (Stripe-Test, Resend)" "$QA_AUSGABE/abo_integration.log" $?
+timeout 1800 python3 tests/qa/partner_integration.py > "$QA_AUSGABE/partner_integration.log" 2>&1; eintragen "Integration Partner (Test Clocks, Bericht)" "$QA_AUSGABE/partner_integration.log" $?
+timeout 900 python3 tests/qa/kostenlos_integration.py > "$QA_AUSGABE/kostenlos_integration.log" 2>&1; eintragen "Integration kostenloses Konto" "$QA_AUSGABE/kostenlos_integration.log" $?
 if [ "$(free -m | awk '/^Mem:/{print $7}')" -ge 1200 ]; then
   timeout 3600 $PY tests/ui/e2e_abo.py > "$QA_AUSGABE/e2e_abo.log" 2>&1; eintragen "Ende-zu-Ende Abo (Browser)" "$QA_AUSGABE/e2e_abo.log" $?
 else
