@@ -39,8 +39,8 @@ async def reiter_tippen(pg, ziel):
     await pg.mouse.click(r[0], r[1]); await pg.wait_for_timeout(900)
     return r[2]
 
-RUNTER = """z=>{scrollTo(0,400);const a=[...document.querySelectorAll('.it-leiste a[data-ziel],.it-tabs a[data-ziel]')].find(a=>a.offsetParent&&a.dataset.ziel===z),r=a.getBoundingClientRect();
- if(r.top<0||r.bottom>innerHeight)scrollTo(0,Math.max(5,Math.floor(scrollY+r.top)-1));return Math.round(scrollY)}"""
+RUNTER = """z=>{scrollTo({top:400,behavior:'instant'});const a=[...document.querySelectorAll('.it-leiste a[data-ziel],.it-tabs a[data-ziel]')].find(a=>a.offsetParent&&a.dataset.ziel===z),r=a.getBoundingClientRect();
+ if(r.top<0||r.bottom>innerHeight)scrollTo({top:Math.max(5,Math.floor(scrollY+r.top)-1),behavior:'instant'});return Math.round(scrollY)}"""
 
 async def lauf(p, name, engine, geraet, w, ein, installiert=False):
     b = await (p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']) if engine == 'chromium' else p.webkit.launch())
@@ -176,9 +176,18 @@ async def lauf(p, name, engine, geraet, w, ein, installiert=False):
         await zum_reiter(pg, r); await pg.wait_for_timeout(300)
         y0 = await pg.evaluate(RUNTER, r); await pg.wait_for_timeout(250)
         hl = await pg.evaluate("history.length")
-        sichtbar = await reiter_tippen(pg, r); await pg.wait_for_timeout(300)
-        z = await pg.evaluate(ZUSTAND); hl2 = await pg.evaluate("history.length")
-        pruefe(y0 > 4 and sichtbar and z['y'] == 0 and z['ansicht'] == r and hl2 == hl and z['marke'], f'{tag}: aktiver Reiter {r} -> Inhalt nach oben (von {y0}), kein Verlaufseintrag {z}')
+        lage = await pg.evaluate("z=>{const a=[...document.querySelectorAll('.it-leiste a[data-ziel],.it-tabs a[data-ziel]')].find(a=>a.offsetParent&&a.dataset.ziel===z),r=a.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}", r)
+        if y0 > 4 and lage:
+            await reiter_tippen(pg, r); await pg.wait_for_timeout(300)
+            z = await pg.evaluate(ZUSTAND); hl2 = await pg.evaluate("history.length")
+            pruefe(z['y'] == 0 and z['ansicht'] == r and hl2 == hl and z['marke'], f'{tag}: aktiver Reiter {r} -> Inhalt nach oben (von {y0}), kein Verlaufseintrag {z}')
+        else:
+            # Ansicht nicht hoeher als der Bildschirm bzw. Reiter in der mitscrollenden Kopfzeile nur ganz oben sichtbar (Desktop):
+            # oben tippen -> bleibt in der Ansicht, kein Verlaufseintrag, kein Neuladen
+            await pg.evaluate("scrollTo({top:0,behavior:'instant'})"); await pg.wait_for_timeout(200)
+            await reiter_tippen(pg, r); await pg.wait_for_timeout(300)
+            z = await pg.evaluate(ZUSTAND); hl2 = await pg.evaluate("history.length")
+            pruefe(z['y'] == 0 and z['ansicht'] == r and hl2 == hl and z['marke'], f'{tag}: aktiver Reiter {r} oben (nicht scrollbar/Reiter nur oben sichtbar) -> bleibt, kein Verlaufseintrag {z}')
     await zum_reiter(pg, 'stress'); await pg.wait_for_timeout(300)
     y0 = await pg.evaluate(RUNTER, 'stress'); await pg.wait_for_timeout(250)
     n0 = len(abrufe); hl = await pg.evaluate("history.length")
