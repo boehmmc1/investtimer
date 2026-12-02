@@ -8,7 +8,11 @@ Legt an bzw. prueft:
   - Produkte investtimer_premium_monthly / _yearly (IDs = Produkt-IDs bei RevenueCat)
   - Preise 4,99 EUR/Monat und 39,99 EUR/Jahr inkl. USt (tax_behavior=inclusive), Lookup-Keys gleich
   - Kundenportal: kuendigen zum Periodenende, Zahlungsmethode, Rechnungen, Tarifwechsel
-  - Webhook https://investtimer.net/api/abo/stripe-webhook fuer checkout.session.completed
+  - Webhook <seite>/api/abo/stripe-webhook fuer Kauf, Abo-Aenderung/-Ende und Rechnungen (Stripe direkt, Block C)
+Testumgebung (Auftrag 02.12.2026):
+  python3 deploy/stripe_einrichten.py --seite https://test.investtimer.net --datei stripe-test --env /root/investtimer-test-api/.env
+  -> /root/.investtimer/stripe-test.json (Schluessel, Preise, Seite), Signing-Secret als IT_STRIPE_WEBHOOK in der .env,
+     IT_STRIPE_DATEI=stripe-test in der .env. Danach: systemctl restart investtimer-test-api
 Preise werden nie geaendert: neuer Preis = neuer Price, bestehende Abos behalten ihren Preis.
 """
 import json
@@ -20,7 +24,32 @@ import urllib.request
 
 GEHEIM = "/root/.investtimer"
 BASIS = os.environ.get("STRIPE_API", "https://api.stripe.com")
-SEITE = "https://investtimer.net"
+def _arg(name, standard):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else standard
+
+
+SEITE = _arg("--seite", "https://investtimer.net").rstrip("/")
+DATEI = _arg("--datei", "stripe")
+ENV = _arg("--env", None)
+EREIGNISSE = ["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated",
+              "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed"]
+
+
+def env_lesen(name):
+    if not ENV or not os.path.exists(ENV):
+        return None
+    for z in open(ENV):
+        if z.startswith(name + "="):
+            return z.split("=", 1)[1].strip() or None
+    return None
+
+
+def env_setzen(werte):
+    zeilen = open(ENV).read().splitlines()
+    for k, v in werte.items():
+        zeilen = [z for z in zeilen if not z.startswith(k + "=")] + ["%s=%s" % (k, v)]
+    with open(ENV, "w") as f:
+        f.write("\n".join(zeilen) + "\n")
 TARIFE = [("investtimer_premium_monthly", "monatlich", "InvestTimer Premium Monatlich", 499, "month"),
           ("investtimer_premium_yearly", "jaehrlich", "InvestTimer Premium Jährlich", 3999, "year")]
 
@@ -73,7 +102,6 @@ def main():
         "features[invoice_history][enabled]": "true",
         "features[payment_method_update][enabled]": "true",
         "features[subscription_cancel][enabled]": "true", "features[subscription_cancel][mode]": "at_period_end",
-        "features[subscription_cancel][cancellation_reason][enabled]": "false",
         "features[subscription_update][enabled]": "true",
         "features[subscription_update][default_allowed_updates][]": ["price"],
         "features[subscription_update][proration_behavior]": "create_prorations",
@@ -88,18 +116,27 @@ def main():
     print("Kundenportal eingerichtet")
 
     ziel = SEITE + "/api/abo/stripe-webhook"
-    alt = json.load(open(os.path.join(GEHEIM, "stripe.json"))) if os.path.exists(os.path.join(GEHEIM, "stripe.json")) else {}
+    pfad = os.path.join(GEHEIM, DATEI + ".json")
+    alt = json.load(open(pfad)) if os.path.exists(pfad) else {}
     hooks = [h for h in stripe("GET", "webhook_endpoints", {"limit": 100})["data"] if h["url"] == ziel]
-    geheim = alt.get("webhook") if hooks and alt.get("webhook") else None
+    geheim = (env_lesen("IT_STRIPE_WEBHOOK") if ENV else alt.get("webhook")) if hooks else None
+    if geheim and sorted(hooks[0].get("enabled_events") or []) != sorted(EREIGNISSE):
+        stripe("POST", "webhook_endpoints/" + hooks[0]["id"], {"enabled_events[]": EREIGNISSE})
+        print("Webhook-Ereignisse aktualisiert")
     if not geheim:
         for h in hooks:
             stripe("DELETE", "webhook_endpoints/" + h["id"])
-        h = stripe("POST", "webhook_endpoints", {"url": ziel, "enabled_events[]": ["checkout.session.completed"],
-                                                 "description": "InvestTimer: Kauf an RevenueCat melden"})
+        h = stripe("POST", "webhook_endpoints", {"url": ziel, "enabled_events[]": EREIGNISSE,
+                                                 "description": "InvestTimer: Abo-Stand (Stripe direkt)"})
         geheim = h["secret"]
         print("Webhook angelegt")
-    neu = dict(alt, secret=KEY, webhook=geheim, preise=preise, basis=SEITE)
-    pfad = os.path.join(GEHEIM, "stripe.json")
+    neu = dict(alt, secret=KEY, preise=preise, basis=SEITE)
+    if ENV:  # Signing-Secret in die .env der Instanz, nicht in die Stripe-Datei
+        neu.pop("webhook", None)
+        env_setzen({"IT_STRIPE_WEBHOOK": geheim, "IT_STRIPE_DATEI": DATEI})
+        print("Signing-Secret und IT_STRIPE_DATEI in", ENV)
+    else:
+        neu["webhook"] = geheim
     with open(os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(neu, f)
     print("geschrieben:", pfad, "(Preise:", ", ".join("%s=%s" % kv for kv in preise.items()) + ")")

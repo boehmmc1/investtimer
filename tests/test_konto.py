@@ -217,6 +217,34 @@ class Abo(unittest.TestCase):
         with k.verbinden() as db:
             self.assertIsNone(db.execute("SELECT 1 FROM gesperrt WHERE uid=?", (andere,)).fetchone())
 
+    def test_stripe_direkt(self):
+        """Block C: Stand direkt aus dem Stripe-Abonnement (Testphase, aktiv, gekuendigt, beendet, Zahlungsproblem)."""
+        u = "77777777-2222-3333-4444-555555555555"
+        jetzt = 1_800_000_000_000
+        abo = {"id": "sub_1", "customer": "cus_1", "status": "trialing", "trial_start": 1_799_900_000, "trial_end": 1_800_500_000,
+               "current_period_end": 1_800_500_000, "start_date": 1_799_900_000, "created": 1_799_900_000, "metadata": {"app_user_id": u},
+               "items": {"data": [{"price": {"lookup_key": "investtimer_premium_monthly", "product": "investtimer_premium_monthly"}}]}}
+        s = k.aus_stripe_abo(u, abo, jetzt)
+        self.assertTrue(s["premium"]); self.assertEqual((s["status"], s["tarif"], s["verwaltung"]), ("test", "monatlich", "stripe"))
+        self.assertEqual(k.uid_zu_stripe_kunde("cus_1"), u)
+        abo.update(status="active", current_period_end=1_803_000_000)
+        s = k.aus_stripe_abo(u, abo, jetzt + 1)
+        self.assertEqual((s["status"], s["premiumBis"], s["verlaengerung"]), ("aktiv", 1_803_000_000_000, True))
+        abo.update(cancel_at_period_end=True)
+        s = k.aus_stripe_abo(u, abo, jetzt + 2)
+        self.assertTrue(s["premium"]); self.assertEqual((s["status"], s["verlaengerung"]), ("gekuendigt", False))
+        abo.update(status="past_due", cancel_at_period_end=False)
+        self.assertEqual(k.aus_stripe_abo(u, abo, jetzt + 3)["status"], "zahlungsproblem")
+        abo.update(status="canceled", ended_at=1_800_000_100)
+        s = k.aus_stripe_abo(u, abo, jetzt + 200_000)
+        self.assertFalse(s["premium"]); self.assertEqual(s["status"], "abgelaufen")
+        self.assertIsNone(k.aus_stripe_abo(u, dict(abo, status="incomplete"), jetzt))
+        alt = dict(abo, id="sub_0", created=1, status="canceled")
+        neu = dict(abo, id="sub_2", created=2, status="active")
+        fremd = dict(abo, id="sub_3", created=3, status="active", metadata={"app_user_id": "andere"})
+        self.assertEqual(k.stripe_massgebliches_abo([alt, neu, fremd], u)["id"], "sub_2")
+        self.assertIsNone(k.stripe_massgebliches_abo([fremd], u))
+
 
 _ms = k._ms
 

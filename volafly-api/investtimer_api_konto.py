@@ -5,7 +5,10 @@
 #   IT_PAYWALL=1          Tarifauswahl und Checkout anbieten (Standard: aus)
 #   IT_ZAHLUNG_LIVE=1     Stripe-Live-Schluessel zulassen (Standard: nur sk_test_)
 #   IT_KI_TAG / IT_KI_MONAT  KI-Fragen je Konto (Standard 10 / 200)
+#   IT_STRIPE_DATEI      Name der Stripe-Datei unter IT_GEHEIM_DIR ohne .json (Standard stripe; Testumgebung: stripe-test)
+#   IT_STRIPE_WEBHOOK    Signing-Secret des Stripe-Webhooks (geht vor "webhook" aus der Stripe-Datei)
 # Geheimnisse (0600): /root/.investtimer/stripe.json, /root/.investtimer/revenuecat.json
+# Abo-Stand: ohne RevenueCat (Standard, Block C) direkt aus Stripe (Webhook + Abgleich), sonst ueber RevenueCat.
 import hmac as _hmac
 import investtimer_konto as _konto
 
@@ -40,7 +43,7 @@ def _it_zahl(name, standard):
 
 
 def _it_stripe():
-    s = _it_geheim("stripe")
+    s = _it_geheim(_it_env("IT_STRIPE_DATEI").strip() or "stripe")
     key = s.get("secret", "")
     if not key or not (key.startswith("sk_test_") or key.startswith("rk_test_") or _it_schalter("IT_ZAHLUNG_LIVE")):
         return None
@@ -97,6 +100,36 @@ def _it_ki_limits(uid):
     return _it_zahl("IT_KI_TAG", IT_LIMIT_NUTZER), _it_zahl("IT_KI_MONAT", 200)
 
 
+def _it_stripe_get(s, pfad, params=None):
+    r = _rq.get(s.get("api", "https://api.stripe.com") + "/v1/" + pfad, params=params or {}, auth=(s["secret"], ""), timeout=15)
+    if r.status_code != 200:
+        print(f"[investtimer] stripe GET {pfad.split('/')[0]}: HTTP {r.status_code}", flush=True)
+        return None
+    return r.json()
+
+
+def _it_stripe_abgleich(uid, kunde=None):
+    """Stripe direkt (ohne RevenueCat): alle Abos des Kunden abrufen, das massgebliche speichern."""
+    s = _it_stripe()
+    kunde = kunde or (_konto.roh(uid) or {}).get("stripe_kunde")
+    if not s or not kunde:
+        return None
+    try:
+        d = _it_stripe_get(s, "subscriptions", {"customer": kunde, "status": "all", "limit": 20})
+        abo = _konto.stripe_massgebliches_abo((d or {}).get("data") or [], uid)
+        return _konto.aus_stripe_abo(uid, abo) if abo else None
+    except Exception as e:
+        print(f"[investtimer] stripe abgleich: {type(e).__name__}", flush=True)
+        return None
+
+
+def _it_abgleich(uid):
+    """Verlaesslichen Abo-Stand holen: RevenueCat, wenn eingerichtet, sonst direkt bei Stripe."""
+    if _it_geheim("revenuecat").get("secret"):
+        return _it_rc_abgleich(uid)
+    return _it_stripe_abgleich(uid)
+
+
 @app.get("/v1/investtimer/konto")
 def it_konto(request: Request):
     uid, fehler = _it_nutzer_oder_fehler(request)
@@ -105,11 +138,11 @@ def it_konto(request: Request):
 
 @app.post("/v1/investtimer/konto/abgleich")
 def it_konto_abgleich(request: Request):
-    """Nach Kauf, Wiederherstellung oder Rueckkehr aus dem Checkout: Stand bei RevenueCat holen."""
+    """Nach Kauf, Wiederherstellung oder Rueckkehr aus dem Checkout: Stand bei RevenueCat bzw. Stripe holen."""
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    _it_rc_abgleich(uid)
+    _it_abgleich(uid)
     return _it_konto_antwort(uid)
 
 
@@ -136,7 +169,7 @@ async def it_konto_loeschen(request: Request):
     daten = await _it_json(request)
     if str(daten.get("bestaetigung", "")).strip().lower() != "löschen":
         return _JSONResp({"error": "bestaetigung"}, status_code=400)
-    _it_rc_abgleich(uid)
+    _it_abgleich(uid)
     try:
         _konto.loeschen_pruefen(uid)
     except _konto.Fehler as f:
@@ -197,7 +230,7 @@ async def it_abo_checkout(request: Request):
     preis = (s.get("preise") or {}).get(tarif)
     if not preis:
         return _JSONResp({"error": "tarif"}, status_code=400)
-    _it_rc_abgleich(uid)
+    _it_abgleich(uid)
     try:
         test = _konto.kaufen_erlaubt(uid)["testErlaubt"]
     except _konto.Fehler as f:
@@ -261,21 +294,37 @@ def _it_stripe_signatur_ok(roh, kopf, geheim, toleranz=300):
 
 @app.post("/v1/investtimer/abo/stripe-webhook")
 async def it_stripe_webhook(request: Request):
-    """Stripe meldet einen abgeschlossenen Checkout: Kunde merken und den Kauf an RevenueCat geben."""
+    """Stripe meldet Kauf, Aenderung, Kuendigung, Ende oder Zahlungsproblem. Ohne RevenueCat (Standard) wird der Stand
+    direkt bei Stripe abgeglichen; mit RevenueCat geht der Kauf dorthin (bisheriger Weg)."""
     s = _it_stripe()
-    if not s or not s.get("webhook"):
+    geheim = _it_env("IT_STRIPE_WEBHOOK").strip() or (s or {}).get("webhook")
+    if not s or not geheim:
         return _it_aus()
     roh = await request.body()
-    if not _it_stripe_signatur_ok(roh, request.headers.get("stripe-signature", ""), s["webhook"]):
+    if not _it_stripe_signatur_ok(roh, request.headers.get("stripe-signature", ""), geheim):
         return _JSONResp({"error": "signatur"}, status_code=400)
-    e = json.loads(roh)
-    if e.get("type") == "checkout.session.completed":
-        o = e["data"]["object"]
+    try:
+        e = json.loads(roh)
+        typ, o = str(e.get("type") or ""), (e.get("data") or {}).get("object") or {}
+    except Exception:
+        return _JSONResp({"error": "ereignis"}, status_code=400)
+    kunde = o.get("customer") if isinstance(o.get("customer"), str) else None
+    if typ == "checkout.session.completed":
         uid = o.get("client_reference_id") or (o.get("metadata") or {}).get("app_user_id")
-        if uid and o.get("customer"):
-            _konto.stripe_kunde_setzen(uid, o["customer"])
-        rc = _it_geheim("revenuecat")
-        if uid and o.get("subscription") and rc.get("stripe_public"):
+    elif typ.startswith("customer.subscription."):
+        uid = (o.get("metadata") or {}).get("app_user_id") or _konto.uid_zu_stripe_kunde(kunde)
+    elif typ.startswith("invoice."):
+        uid = _konto.uid_zu_stripe_kunde(kunde)
+    else:
+        return {"ok": True}
+    if not uid:
+        return {"ok": True}
+    # Mehrfachzustellung/Reihenfolge unkritisch: es gilt immer der frisch abgerufene Stand bei Stripe; Mails sind einmalig je Anlass
+    if kunde:
+        _konto.stripe_kunde_setzen(uid, kunde)
+    rc = _it_geheim("revenuecat")
+    if rc.get("secret"):
+        if typ == "checkout.session.completed" and o.get("subscription") and rc.get("stripe_public"):
             try:
                 _rq.post(_it_rc_api() + "/v1/receipts", timeout=10,
                          headers={"Authorization": "Bearer " + rc["stripe_public"], "X-Platform": "stripe"},
@@ -283,6 +332,21 @@ async def it_stripe_webhook(request: Request):
             except Exception as ex:
                 print(f"[investtimer] revenuecat receipts: {type(ex).__name__}", flush=True)
             _it_rc_abgleich(uid)
+        return {"ok": True}
+    vorher = (_konto.roh(uid) or {}).get("status")
+    stand = _it_stripe_abgleich(uid, kunde)
+    if stand:
+        nachher = stand.get("status")
+        if vorher != nachher:
+            print(f"[investtimer] stripe {typ}: {vorher} -> {nachher}", flush=True)
+        anlass_typ = ("INITIAL_PURCHASE" if nachher in ("test", "aktiv") and vorher in (None, "frei", "abgelaufen", "erstattet")
+                      else "RENEWAL" if vorher == "test" and nachher == "aktiv"
+                      else "CANCELLATION" if nachher == "gekuendigt" and vorher != "gekuendigt"
+                      else "EXPIRATION" if nachher == "abgelaufen" and vorher != "abgelaufen" else None)
+        try:
+            _it_abo_mail(uid, _vertrag.abo_anlass(anlass_typ, "TRIAL" if nachher == "test" else "NORMAL", vorher, "stripe"), stand)
+        except Exception as ex:
+            print(f"[investtimer] abo-mail: {type(ex).__name__}", flush=True)
     return {"ok": True}
 
 

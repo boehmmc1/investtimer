@@ -259,6 +259,56 @@ def rc_ereignis(ereignis):
     return uid
 
 
+# --- Schreiben direkt aus Stripe (Block C, ohne RevenueCat) ---------------------
+
+STRIPE_STATUS = {"trialing": "test", "active": "aktiv", "past_due": "zahlungsproblem", "unpaid": "zahlungsproblem",
+                 "canceled": "abgelaufen", "incomplete_expired": "abgelaufen", "paused": "abgelaufen"}
+STRIPE_LAUFEND = ("trialing", "active", "past_due", "unpaid")
+
+
+def uid_zu_stripe_kunde(kunde):
+    if not kunde:
+        return None
+    with verbinden() as db:
+        r = db.execute("SELECT uid FROM berechtigung WHERE stripe_kunde=?", (kunde,)).fetchone()
+    return r[0] if r else None
+
+
+def stripe_massgebliches_abo(abos, uid):
+    """Aus allen Abos eines Stripe-Kunden das fuer diese uid massgebliche: laufend vor beendet, dann das neueste."""
+    eigene = [a for a in abos if (a.get("metadata") or {}).get("app_user_id") in (None, "", uid)]
+    return max(eigene, key=lambda a: (a.get("status") in STRIPE_LAUFEND, a.get("created") or 0)) if eigene else None
+
+
+def aus_stripe_abo(uid, abo, jetzt=None):
+    """Stand aus dem (frisch bei Stripe abgerufenen) Abonnement ableiten. Unabhaengig von Reihenfolge und
+    Mehrfachzustellung der Webhooks, weil immer der aktuelle Stand bei Stripe gilt. None = noch unvollstaendig
+    (Zahlung offen), nichts gespeichert."""
+    jetzt = jetzt or jetzt_ms()
+    st = STRIPE_STATUS.get(abo.get("status"))
+    if not st:
+        return None
+    pos = ((abo.get("items") or {}).get("data") or [{}])[0]
+    preis = pos.get("price") or {}
+    pid = preis.get("lookup_key") or preis.get("product")
+    ende = abo.get("current_period_end") or pos.get("current_period_end")
+    if abo.get("status") == "trialing" and abo.get("trial_end"):
+        ende = abo["trial_end"]
+    if abo.get("cancel_at") and st in ("aktiv", "test", "zahlungsproblem"):
+        ende = min(ende or abo["cancel_at"], abo["cancel_at"])
+    bis = int(ende) * 1000 if ende else None
+    if st == "abgelaufen":
+        bis = int(abo.get("ended_at") or abo.get("canceled_at") or jetzt // 1000) * 1000
+    gekuendigt = st in ("aktiv", "test") and bool(abo.get("cancel_at_period_end") or abo.get("cancel_at"))
+    werte = {"status": "gekuendigt" if gekuendigt else st, "kanal": "stripe", "produkt": pid, "tarif": PRODUKTE.get(pid),
+             "periode_start": int(abo["start_date"]) * 1000 if abo.get("start_date") else None, "premium_bis": bis,
+             "verlaengerung": 0 if (gekuendigt or st == "abgelaufen") else 1,
+             "test_genutzt": bool(abo.get("trial_start")), "stripe_kunde": abo.get("customer")}
+    with verbinden() as db:
+        _speichern(db, uid, werte, jetzt)
+    return status(uid, jetzt)
+
+
 def stripe_kunde_setzen(uid, kunde):
     with verbinden() as db:
         if db.execute("SELECT 1 FROM berechtigung WHERE uid=?", (uid,)).fetchone():
