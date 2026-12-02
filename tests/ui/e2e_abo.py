@@ -15,7 +15,9 @@ import sqlite3
 import sys
 import time
 import urllib.request
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "qa"))
@@ -28,6 +30,12 @@ import abo_integration as ai  # noqa: E402  (Stripe, Mail-Zustellung, Werkzeuge)
 TEST = "https://test.investtimer.net"
 GROESSEN = [(375, 812, "iphone13mini"), (390, 844, "iphone14"), (1280, 860, "desktop")]
 PK = os.path.exists("/root/.investtimer/stripe-test-pk")
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def datum_in(tage):
+    """Datum wie auf der Seite: heute (Europe/Berlin) + tage."""
+    return (datetime.now(BERLIN) + timedelta(days=tage)).strftime("%d.%m.%Y")
 ergebnisse, konten = [], []
 
 
@@ -54,7 +62,12 @@ async def seite(b, w, h):
                               locale="de-DE", timezone_id="Europe/Berlin")
     pg = await ctx.new_page()
     fehler = []
-    pg.on("console", lambda m: fehler.append(m.text) if m.type == "error" and "stripe" not in m.text.lower() else None)
+    # Erwartet: 403 "premium" fuer Wert/Verlauf/Teilen beim kostenlosen Konto (N2) - der Browser meldet das als Ressourcenfehler
+    erwartet = ("/api/aktuell", "/api/historie", "/api/teilen/stand")
+    pg.on("response", lambda r: fehler.append("HTTP %d %s" % (r.status, r.url)) if r.status >= 400 and "test.investtimer.net" in r.url
+          and not (r.status == 403 and any(e in r.url for e in erwartet)) and "/api/konto/abgleich" not in r.url else None)
+    pg.on("console", lambda m: fehler.append(m.text) if m.type == "error" and "stripe" not in m.text.lower()
+          and "Failed to load resource" not in m.text else None)
     pg.on("pageerror", lambda e: fehler.append(str(e)))
     return ctx, pg, fehler
 
@@ -71,7 +84,7 @@ async def premium_dialog(pg, tag):
            and "Einzelindikatoren" not in d["text"], f"{tag}: fuenf Punkte, ohne '10 Minuten'/'Einzelindikatoren'", d["punkte"])
     pruefe("Premium zeigt dir den Marktstress, wie er gerade ist, und erklärt dir, was dahintersteckt." in d["text"], f"{tag}: Einleitung")
     pruefe("39,99 €" in d["text"] and "rund 33 % günstiger" in d["text"] and "entspricht 3,33 € im Monat" in d["text"] and "4,99 €" in d["text"], f"{tag}: Preise")
-    datum = time.strftime("%d.%m.%Y", time.localtime(time.time() + 30 * 86400))
+    datum = datum_in(30)
     pruefe("Danach 39,99 € für das erste Jahr, erste Abbuchung am " + datum in d["text"], f"{tag}: Satz Jahresabo mit Datum {datum}")
     await pg.click("input[name=tarif][value=monatlich]", force=True)
     t2 = await pg.inner_text("#konto-dialog")
@@ -103,7 +116,7 @@ async def codes(pg, tag):
         h = await pg.inner_text("#h-partner")
         pruefe(h == erwartet, f"{tag}: Code {code} -> {erwartet}", h)
         if code == "TEST60":
-            d = time.strftime("%d.%m.%Y", time.localtime(time.time() + 60 * 86400))
+            d = datum_in(60)
             pruefe(d in await pg.inner_text("#ab"), f"{tag}: mit TEST60 erste Abbuchung nach 60 Tagen ({d})")
     await pg.fill("#partner", "")
     await pg.press("#partner", "Tab")
