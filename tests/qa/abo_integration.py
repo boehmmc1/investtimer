@@ -269,7 +269,7 @@ def main():
         c, d = api(f, "abo/kuendigen")
         pruefe(c == 200 and d.get("monate", 0) >= 10 and d.get("erstattungCent") == round(d["monate"] * 3999 / 12),
                "36 Kuendigung unbefristet: Ende in 1 Monat, Erstattung je vollem Monat", d)
-            c, _ = werkzeug(f, "monat")
+        c, _ = werkzeug(f, "monat")
         time.sleep(15)
         rf = [r for r in stripe("GET", "refunds", {"limit": 20}).get("data", []) if (r.get("metadata") or {}).get("grund") == "kuendigung_anteilig"
               and r.get("amount") == d.get("erstattungCent")]

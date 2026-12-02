@@ -4,6 +4,7 @@
   python3 tools/testkonten.py anlegen [name ...]     # Standard: alle; vorhandene werden zurueckgesetzt und neu angelegt
   python3 tools/testkonten.py loeschen [name ...]
   python3 tools/testkonten.py liste
+  python3 tools/testkonten.py aufraeumen          # liegengebliebene automatische Testkonten (delivered+it-/e2e-...@resend.dev)
 
 Konten (Anmeldung per Code an die Adresse, kein Passwort):
   frei        michelboehmer0911+frei@gmail.com        kostenloses Konto
@@ -150,6 +151,23 @@ def main():
         abo.partner_anlegen("TEST60", "Testpartner (Testumgebung)", "info@investtimer.net")
         print("Partner-Code TEST60 angelegt")
     srk = service_role()
+    if befehl == "aufraeumen":
+        # automatische Testkonten (Integration/E2E: delivered+it-*, delivered+e2e-*@resend.dev), falls ein Lauf abgebrochen wurde
+        seite, weg = 1, 0
+        while True:
+            c, d = http("GET", SB + "/auth/v1/admin/users?page=%d&per_page=200" % seite, kopf={"apikey": srk, "Authorization": "Bearer " + srk})
+            nutzer_liste = d.get("users", [])
+            for u in nutzer_liste:
+                e = (u.get("email") or "").lower()
+                if e.endswith("@resend.dev") and (e.startswith("delivered+it-") or e.startswith("delivered+e2e-")):
+                    stripe_zuruecksetzen(u["id"], e)
+                    http("DELETE", SB + "/auth/v1/admin/users/" + u["id"], kopf={"apikey": srk, "Authorization": "Bearer " + srk})
+                    weg += 1
+            if len(nutzer_liste) < 200:
+                break
+            seite += 1
+        print("automatische Testkonten geloescht:", weg)
+        return
     for n in namen:
         email, plan = KONTEN[n]
         if befehl == "liste":

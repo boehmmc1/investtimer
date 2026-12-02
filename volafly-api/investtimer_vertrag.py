@@ -111,8 +111,17 @@ def stripe_abos(stripe, email):
     auth = (stripe["secret"], "")
     r = requests.get(stripe.get("api", STRIPE_API) + "/v1/customers", params={"email": email, "limit": 10}, auth=auth, timeout=15)
     r.raise_for_status()
+    kunden = r.json().get("data", [])
+    if os.environ.get("IT_TESTUMGEBUNG") == "1":
+        # Testumgebung: Kunden mit Test Clock blendet Stripe in Listen ohne test_clock-Parameter aus (Gesamtauftrag 02.12.2026, E-07)
+        u = requests.get(stripe.get("api", STRIPE_API) + "/v1/test_helpers/test_clocks", params={"limit": 100}, auth=auth, timeout=15)
+        for uhr in (u.json().get("data", []) if u.status_code == 200 else []):
+            k = requests.get(stripe.get("api", STRIPE_API) + "/v1/customers", params={"email": email, "test_clock": uhr["id"], "limit": 3},
+                             auth=auth, timeout=15)
+            if k.status_code == 200:
+                kunden += k.json().get("data", [])
     abos = []
-    for kunde in r.json().get("data", []):
+    for kunde in kunden:
         s = requests.get(stripe.get("api", STRIPE_API) + "/v1/subscriptions", params={"customer": kunde["id"], "status": "all", "limit": 20},
                          auth=auth, timeout=15)
         s.raise_for_status()
