@@ -130,9 +130,7 @@ async def it_abo_bestellung(request: Request):
     tarif, code = d.get("tarif"), _abo.code_norm(d.get("code"))
     if not _it_schalter("IT_PAYWALL") or not _it_stripe():
         return _JSONResp({"error": "zahlung_inaktiv"}, status_code=503)
-    pk = _it_stripe_pk()
-    if not pk:
-        return _JSONResp({"error": "kein_zahlfeld"}, status_code=503)
+    pk = _it_stripe_pk()  # ohne oeffentlichen Schluessel zeigt die Seite "Zahlfeld nicht verfuegbar"; der Serverablauf bleibt nutzbar
     if tarif not in _konto.TARIFE:
         return _JSONResp({"error": "tarif"}, status_code=400)
     _it_abgleich(uid)

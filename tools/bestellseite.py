@@ -175,6 +175,7 @@ async function bestellung(){zeige('#laedt');
   zeige('#schritt-bestellen');$('#f-bestellen').textContent=t('f_'+x.code)!=='f_'+x.code?t('f_'+x.code):t('f_allgemein');return}
  if(q.get('code')){$('#partner').value=q.get('code');codePruefen()}
  angebotZeigen();zeige('#schritt-bestellen');
+ if(!angebot.pk){$('#f-bestellen').textContent=t('f_kein_zahlfeld');return}
  const s=document.createElement('script');s.src='https://js.stripe.com/v3/';s.onload=()=>{
   stripe=Stripe(angebot.pk,{locale:sprache});elements=stripe.elements({clientSecret:angebot.clientSecret,appearance:{theme:'stripe',variables:{colorPrimary:'#2e6d5c',borderRadius:'10px',fontSizeBase:'15px',spacingUnit:'3px'}}});
   const pe=elements.create('payment',{layout:'tabs',fields:{billingDetails:{email:'never'}},wallets:{applePay:'never',googlePay:'never'}});pe.mount('#zahlfeld');
