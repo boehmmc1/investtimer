@@ -217,6 +217,8 @@ def bauen(ziel, anmeldung, testumgebung=False):
     html = (HTML.replace("__CSP__", CSP).replace("__BAND__", band)
             .replace("__TEXTE__", json.dumps(TEXTE, ensure_ascii=False))
             .replace("__AUTH__", json.dumps({"url": anmeldung["url"], "key": anmeldung["anonKey"]})))
+    import build_v12
+    build_v12.skripte_pruefen(html, "bestellen.html")
     (Path(ziel) / "bestellen.html").write_text(html, encoding="utf-8")
     return Path(ziel) / "bestellen.html"
 

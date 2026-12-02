@@ -192,10 +192,10 @@ TEXTE_KONTO_EN = ("filmEyebrow:'QUICK EXPLAINER',filmTitel:'The idea in 49 secon
                   "geloeschtTitel:'Your account has been deleted.',geloeschtText:'All data linked to your account has been removed. The delayed reading stays available without sign-in.',"
                   "paywallEyebrow:'INVESTTIMER PREMIUM',paywallTitel:'Market stress, live. And clearly explained.',"
                   "paywallIntro:'Premium shows you market stress as it is right now and explains what is behind it.',"
-                  "v1:'Current market stress instead of last month\'s reading',v2:'The complete history, across all years',v3:'The three perspectives and their components, always current',"
+                  "v1:'Current market stress instead of last month’s reading',v2:'The complete history, across all years',v3:'The three perspectives and their components, always current',"
                   "v4:'Your AI for the market: ask, follow up and have every reading and every move explained calmly, in conversation, until it is clear.',v5:'Alerts by push or email when market stress crosses your threshold',"
                   "tarifWahl:'Choose a plan',tarifJahr:'Yearly',tarifMonat:'Monthly',tarifSpar:'about 33 % less',tarifJahrSub:'equals €3.33 a month',"
-                  "tarifDanach:'{preis} per {intervall}',tarifTest:'The first 30 days are free. Then {danach}, first charge on {datum}.',satzMonat:'The first {tage} days are free. Then €4.99 per month, first charge on {datum}. The subscription renews monthly until you cancel. You can cancel at any time, including during the trial.',satzJahr:'The first {tage} days are free. Then €39.99 for the first year, first charge on {datum}. After that the subscription continues indefinitely and can be cancelled at any time with one month\'s notice; we refund any overpayment pro rata.',satzMonatOhne:'€4.99 per month, first charge when you order. The subscription renews monthly until you cancel. You can cancel at any time.',satzJahrOhne:'€39.99 for the first year, charged when you order. After that the subscription continues indefinitely and can be cancelled at any time with one month\'s notice; we refund any overpayment pro rata.',weiterBestellung:'Continue to order',widerrufLink:'Right of withdrawal',ustInkl:'Prices incl. VAT.',ustKlein:'No VAT shown (small business, § 19 UStG).',keineBeratung:'Not investment advice.',aboKuendigen:'Cancel subscription',aboKuendigenFrage:'Really cancel your subscription?',aboKuendigenJa:'Yes, cancel',aboGekuendigt:'Cancelled. Your subscription ends on {datum}.',aboErstattung:' We will refund {betrag}.',aboZahlungsmittel:'Payment method and invoices',twTitel:'Test tools (test environment only)',twLaeuft:'Running …',tw_testphase_beenden:'End trial now',tw_erinnerung:'Send reminder email now',tw_monat:'Fast-forward one month',tw_jahr:'Fast-forward one year',tw_zahlungsausfall:'Simulate failed payment',tw_zuruecksetzen:'Reset test account',"
+                  "tarifDanach:'{preis} per {intervall}',tarifTest:'The first 30 days are free. Then {danach}, first charge on {datum}.',satzMonat:'The first {tage} days are free. Then €4.99 per month, first charge on {datum}. The subscription renews monthly until you cancel. You can cancel at any time, including during the trial.',satzJahr:'The first {tage} days are free. Then €39.99 for the first year, first charge on {datum}. After that the subscription continues indefinitely and can be cancelled at any time with one month’s notice; we refund any overpayment pro rata.',satzMonatOhne:'€4.99 per month, first charge when you order. The subscription renews monthly until you cancel. You can cancel at any time.',satzJahrOhne:'€39.99 for the first year, charged when you order. After that the subscription continues indefinitely and can be cancelled at any time with one month’s notice; we refund any overpayment pro rata.',weiterBestellung:'Continue to order',widerrufLink:'Right of withdrawal',ustInkl:'Prices incl. VAT.',ustKlein:'No VAT shown (small business, § 19 UStG).',keineBeratung:'Not investment advice.',aboKuendigen:'Cancel subscription',aboKuendigenFrage:'Really cancel your subscription?',aboKuendigenJa:'Yes, cancel',aboGekuendigt:'Cancelled. Your subscription ends on {datum}.',aboErstattung:' We will refund {betrag}.',aboZahlungsmittel:'Payment method and invoices',twTitel:'Test tools (test environment only)',twLaeuft:'Running …',tw_testphase_beenden:'End trial now',tw_erinnerung:'Send reminder email now',tw_monat:'Fast-forward one month',tw_jahr:'Fast-forward one year',tw_zahlungsausfall:'Simulate failed payment',tw_zuruecksetzen:'Reset test account',"
                   "tarifAuto:'The subscription renews automatically until you cancel. You can cancel any time, also during the trial, effective at the end of the current period.',"
                   "ctaTest:'Continue to order',ctaAbo:'Continue to order',wiederherstellen:'Restore purchases',"
                   "paywallFuss:'Prices incl. VAT. Not investment advice.',agb:'Subscription terms',datenschutz:'Privacy',zurueck:'Back',"
@@ -1077,6 +1077,7 @@ def main(source, target_dir, preview, anmeldung=None):
                 "<script>try{if(localStorage.getItem('investtimer-sitzung')||/access_token=|type=(magiclink|signup|recovery)/.test(location.hash))document.getElementById('zeitversatz-zeile').hidden=true}catch(e){}</script>\n <main>", "Hinweiszeile")
     html, _robust = robust.anwenden(html)  # Block E: Anzeige bricht bei fehlenden Elementen nicht ab
     html = base64_auslagern(html, target)
+    skripte_pruefen(html, "index.html")  # Gesamtauftrag 02.12.2026: Syntaxfehler im eingebetteten JS brechen den Build ab
     (target / "index.html").write_text(html, encoding="utf-8")
     if schalter("IT_PAYWALL") and anmeldung:  # Bestellseite (Block C) nur mit Paywall (Testumgebung)
         import bestellseite
@@ -1136,6 +1137,22 @@ def entwurfsreste_entfernen(html):
     if rest:
         raise SystemExit("Entwurfsreste in der Seite:\n" + "\n".join(rest[:20]))
     return html
+
+
+def skripte_pruefen(html, name):
+    """Jedes eingebettete Skript mit node --check pruefen (wenn Node da ist). Ein Syntaxfehler legt sonst die ganze Seite lahm."""
+    import shutil, subprocess, tempfile
+    node = shutil.which("node") or ("/opt/node22/bin/node" if os.path.exists("/opt/node22/bin/node") else None)
+    if not node:
+        return
+    for i, js in enumerate(re.findall(r"<script(?![^>]*application/(?:json|ld\+json))[^>]*>(.*?)</script>", html, re.S)):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as t:
+            t.write(js)
+        r = subprocess.run([node, "--check", t.name], capture_output=True, text=True)
+        os.unlink(t.name)
+        if r.returncode:
+            zeilen = r.stderr.strip().splitlines()
+            raise SystemExit("%s: Syntaxfehler in Skript %d: %s" % (name, i, next((z for z in zeilen if "Error" in z), zeilen[0] if zeilen else "?")[:300]))
 
 
 def base64_auslagern(html, target):
