@@ -106,8 +106,14 @@ function navRender(){
 function aktiv(){const h=location.hash.replace('#','');return ['ki','aufbau','verlauf','konto','feedback','faq'].includes(h)?h:'stress'}
 if(kopf){kopf.insertBefore(tabs,werkzeuge||null);document.body.append(leiste);document.body.classList.add('mit-leiste')}
 /* "#" als Ziel fuer Marktstress: ohne Rest-Raute in der Adresse, Zurueck-Taste bleibt nutzbar */
-function navKlick(e){const l=e.target.closest('a[data-ziel]');if(!l||e.metaKey||e.ctrlKey||e.shiftKey)return;
- if(l.dataset.ziel==='stress'){e.preventDefault();if(aktiv()!=='stress'){history.pushState(null,'',location.pathname+location.search);route();window.scrollTo({top:0})}else window.scrollTo({top:0,behavior:'smooth'})}}
+/* Auftrag 02.12.2026 (5): Tippen auf den bereits aktiven Reiter - Marktstress wie das Logo (nach oben, oben neu laden, Sperre 10 s),
+   jeder andere aktive Reiter scrollt seinen Inhalt nach oben (kein neuer Verlaufseintrag) */
+function navKlick(e){const l=e.target.closest('a[data-ziel]');if(!l||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ const z=l.dataset.ziel;
+ if(z===aktiv()){e.preventDefault();
+  if(z==='stress'&&IT.startTippen){IT.startTippen();return}
+  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+ if(z==='stress'){e.preventDefault();history.pushState(null,'',location.pathname+location.search);route();window.scrollTo({top:0})}}
 /* Logo (Nachtrag L): zur Ansicht Marktstress als normaler Verlaufseintrag, ganz oben (gemerkte Scrollhoehe verwerfen) */
 IT.zurStartseite=()=>{scrollMerk.stress=0;history.pushState(null,'',location.pathname+location.search);route();window.scrollTo({top:0,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))};
 IT.kiInfoZu=()=>{if(!infoOffen)return;infoOffen=false;if(!ansicht)return;const f=ansicht.querySelector('.ki-info-feld');if(f)f.hidden=true;ansicht.querySelectorAll('.ki-info').forEach(x=>x.setAttribute('aria-expanded','false'))};
