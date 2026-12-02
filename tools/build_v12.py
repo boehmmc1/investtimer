@@ -1077,6 +1077,7 @@ def main(source, target_dir, preview, anmeldung=None):
                 "<script>try{if(localStorage.getItem('investtimer-sitzung')||/access_token=|type=(magiclink|signup|recovery)/.test(location.hash))document.getElementById('zeitversatz-zeile').hidden=true}catch(e){}</script>\n <main>", "Hinweiszeile")
     html, _robust = robust.anwenden(html)  # Block E: Anzeige bricht bei fehlenden Elementen nicht ab
     html = base64_auslagern(html, target)
+    skripte_pruefen(html, "index.html")  # Syntaxfehler im eingebetteten JS brechen den Build ab (02.12.2026)
     (target / "index.html").write_text(html, encoding="utf-8")
     for f in (target / "media").glob("invest-timer*"):  # alter Film (mit S&P-500-Kurve, LIC-001) wird nie ausgeliefert
         f.unlink()
@@ -1130,6 +1131,22 @@ def entwurfsreste_entfernen(html):
     if rest:
         raise SystemExit("Entwurfsreste in der Seite:\n" + "\n".join(rest[:20]))
     return html
+
+
+def skripte_pruefen(html, name):
+    """Jedes eingebettete Skript mit node --check pruefen (wenn Node da ist). Ein Syntaxfehler legt sonst die ganze Seite lahm."""
+    import shutil, subprocess, tempfile
+    node = shutil.which("node") or ("/opt/node22/bin/node" if os.path.exists("/opt/node22/bin/node") else None)
+    if not node:
+        return
+    for i, js in enumerate(re.findall(r"<script(?![^>]*application/(?:json|ld\+json))[^>]*>(.*?)</script>", html, re.S)):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as t:
+            t.write(js)
+        r = subprocess.run([node, "--check", t.name], capture_output=True, text=True)
+        os.unlink(t.name)
+        if r.returncode:
+            zeilen = r.stderr.strip().splitlines()
+            raise SystemExit("%s: Syntaxfehler in Skript %d: %s" % (name, i, next((z for z in zeilen if "Error" in z), zeilen[0] if zeilen else "?")[:300]))
 
 
 def base64_auslagern(html, target):
