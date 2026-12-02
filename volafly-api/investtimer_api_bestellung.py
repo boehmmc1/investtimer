@@ -9,6 +9,13 @@ import investtimer_abo as _abo
 IT_STRIPE_VERSION = "2024-06-20"
 
 
+async def _it_thread(funktion, *args):
+    """Blockierende Arbeit (Stripe, Mail, Test Clocks) im Threadpool: die Ereignisschleife bleibt frei. Wichtig in der Testumgebung,
+    deren Mailfilter in derselben Instanz laeuft (sonst Selbstaufruf -> Zeitueberschreitung)."""
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(funktion, *args)
+
+
 def _it_s(methode, pfad, felder=None, schluessel=None):
     """Stripe mit fester API-Version. Rueckgabe (status, json)."""
     s = _it_stripe()
@@ -109,10 +116,14 @@ def _it_angebot(uid, email, tarif, code, fingerprint=None):
 
 @app.post("/v1/investtimer/abo/code")
 async def it_abo_code(request: Request):
+    return await _it_thread(_it_abo_code_sync, request, await _it_json(request))
+
+
+def _it_abo_code_sync(request, _body):
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    d = await _it_json(request)
+    d = _body
     gueltig, grund = _abo.code_pruefen(d.get("code"))
     vorhanden = _abo.partner_kunde_code(uid)
     if gueltig and vorhanden and vorhanden != _abo.code_norm(d.get("code")):
@@ -122,11 +133,15 @@ async def it_abo_code(request: Request):
 
 @app.post("/v1/investtimer/abo/bestellung")
 async def it_abo_bestellung(request: Request):
+    return await _it_thread(_it_abo_bestellung_sync, request, await _it_json(request))
+
+
+def _it_abo_bestellung_sync(request, _body):
     """Bestellseite oeffnen: SetupIntent fuer das Payment Element, Angebot mit Datum der ersten Abbuchung."""
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    d = await _it_json(request)
+    d = _body
     tarif, code = d.get("tarif"), _abo.code_norm(d.get("code"))
     if not _it_schalter("IT_PAYWALL") or not _it_stripe():
         return _JSONResp({"error": "zahlung_inaktiv"}, status_code=503)
@@ -170,11 +185,15 @@ def _it_bestellung_lesen(uid, si):
 
 @app.post("/v1/investtimer/abo/bestellung/abbrechen")
 async def it_abo_bestellung_abbrechen(request: Request):
+    return await _it_thread(_it_abo_bestellung_abbrechen_sync, request, await _it_json(request))
+
+
+def _it_abo_bestellung_abbrechen_sync(request, _body):
     """Abbrechen jederzeit: SetupIntent stornieren bzw. hinterlegtes Zahlungsmittel wieder entfernen. Kein Abo, keine Mail."""
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    si = str((await _it_json(request)).get("setupIntent") or "")
+    si = str(_body.get("setupIntent") or "")
     b = _it_bestellung_lesen(uid, si)
     if not b or b["status"] != "offen":
         return {"ok": True}
@@ -190,11 +209,15 @@ async def it_abo_bestellung_abbrechen(request: Request):
 
 @app.post("/v1/investtimer/abo/bestellung/abschliessen")
 async def it_abo_bestellung_abschliessen(request: Request):
+    return await _it_thread(_it_abo_bestellung_abschliessen_sync, request, await _it_json(request))
+
+
+def _it_abo_bestellung_abschliessen_sync(request, _body):
     """Nach "Zahlungspflichtig bestellen" (Zahlfeld bestaetigt): Abo anlegen. Idempotent je SetupIntent."""
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    body = await _it_json(request)
+    body = _body
     si = str(body.get("setupIntent") or "")
     b = _it_bestellung_lesen(uid, si)
     if not b:
@@ -224,7 +247,7 @@ async def it_abo_bestellung_abschliessen(request: Request):
     _it_s("POST", "customers/" + kunde, {"invoice_settings[default_payment_method]": pm["id"]})
     felder = {"customer": kunde, "items[0][price]": (s.get("preise") or {}).get(b["tarif"]), "default_payment_method": pm["id"],
               "metadata[app_user_id]": uid, "metadata[tarif]": b["tarif"], "off_session": "true",
-              "payment_behavior": "default_incomplete", "payment_settings[save_default_payment_method]": "on_subscription",
+              "payment_behavior": "allow_incomplete",  # ohne Testphase sofort abbuchen; 3-D Secure -> requires_action an die Seite "payment_settings[save_default_payment_method]": "on_subscription",
               "expand[]": "latest_invoice.payment_intent"}
     if code:
         felder["metadata[partner_code]"] = code
@@ -340,6 +363,10 @@ def _it_kuendigungsmail(uid, email, plan):
 
 @app.post("/v1/investtimer/abo/kuendigen")
 async def it_abo_kuendigen(request: Request):
+    return await _it_thread(_it_abo_kuendigen_sync, request, await _it_json(request))
+
+
+def _it_abo_kuendigen_sync(request, _body):
     """Kuendigen im Konto (angemeldet). Ohne Anmeldung: /vertrag/kuendigen (gleiche Regeln)."""
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
@@ -462,12 +489,16 @@ def _it_uhr_vorspulen(uhr, ziel):
 
 @app.post("/v1/investtimer/test/werkzeug")
 async def it_test_werkzeug(request: Request):
+    return await _it_thread(_it_test_werkzeug_sync, request, await _it_json(request))
+
+
+def _it_test_werkzeug_sync(request, _body):
     if not _it_testumgebung():
         return _JSONResp({"error": "nicht gefunden"}, status_code=404)
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    aktion = str((await _it_json(request)).get("aktion") or "")
+    aktion = str(_body.get("aktion") or "")
     kunde_id = (_konto.roh(uid) or {}).get("stripe_kunde")
     c, kunde = _it_s("GET", "customers/" + kunde_id, {"expand[]": "test_clock"}) if kunde_id else (404, {})
     uhr = (kunde.get("test_clock") or {}).get("id") if c == 200 else None

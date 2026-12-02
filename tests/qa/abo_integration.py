@@ -213,15 +213,15 @@ def main():
     pruefe(ok, "21 Kuendigungsmail zugestellt", ev)
     # 7 Kontoloeschung mit laufendem Abo -> 409; nach Kuendigung (keine Verlaengerung) erlaubt
     b = konto_anlegen("b")
-    c, d, _ = bestellen(b, "monatlich")
-    pruefe(c == 200 and d["konto"]["status"] == "test", "22 Konto B: Monatsabo Testphase", d.get("konto"))
+    c, d, _ = bestellen(b, "monatlich", karte="pm_card_mastercard")
+    pruefe(c == 200 and d["konto"]["status"] == "test", "22 Konto B: Monatsabo Testphase (eigene Karte)", d.get("konto", d))
     c, d = api(b, "konto/loeschen", {"bestaetigung": "löschen"})
     pruefe(c == 409 and d.get("error") == "abo_aktiv", "23 Loeschen mit laufendem Abo: 409", (c, d.get("error")))
     # 8 Widerruf (Testphase -> sofort beendet, keine Kosten)
     t_w = time.time()
     c, d, _ = http("POST", "/api/vertrag/widerrufen", {"name": "QA Test", "email": b["email"], "bestelldatum": time.strftime("%Y-%m-%d")})
-    kb = stripe("GET", "customers", {"email": b["email"]}).get("data", [{}])[0]
-    sb = (stripe("GET", "subscriptions", {"customer": kb.get("id"), "status": "all"}).get("data") or [{}])[0]
+    kb = (stripe("GET", "customers", {"email": b["email"]}).get("data") or [{}])[0]
+    sb = (stripe("GET", "subscriptions", {"customer": kb.get("id"), "status": "all"}).get("data") or [{}])[0] if kb.get("id") else {}
     pruefe(c == 200 and sb.get("status") == "canceled" and stand(b).get("premium") is False, "24 Widerruf: Abo sofort beendet, kein Premium", (c, sb.get("status")))
     ok, ev = zugestellt(b["email"], "Widerruf", t_w)
     pruefe(ok, "25 Widerrufsbestaetigung zugestellt", ev)
@@ -233,7 +233,7 @@ def main():
     pruefe(ok, "27 Loeschmail zugestellt", ev)
     # 9 Kuendigung ohne Login in der Testphase
     cc = konto_anlegen("c")
-    c, d, _ = bestellen(cc, "monatlich")
+    c, d, _ = bestellen(cc, "monatlich", karte="pm_card_amex")
     t_k2 = time.time()
     c, d, _ = http("POST", "/api/vertrag/kuendigen", {"name": "QA Test", "email": cc["email"], "kuendigungsart": "ordentlich", "zeitpunkt": "naechstmoeglich"})
     st = stand(cc)
@@ -254,7 +254,7 @@ def main():
     # 12 Erinnerungsmail (Konto C in der Testphase, gekuendigt -> keine Erinnerung; neues Konto F)
     f = konto_anlegen("f")
     werkzeug(cc, "zuruecksetzen")
-    c, d, _ = bestellen(f, "jaehrlich", karte="pm_card_mastercard")
+    c, d, _ = bestellen(f, "jaehrlich", karte="pm_card_visa_debit")
     t_e = time.time()
     c, d = werkzeug(f, "erinnerung")
     pruefe(c == 200 and d.get("ok"), "33 Erinnerung ausgeloest", (c, d))
@@ -269,8 +269,7 @@ def main():
         c, d = api(f, "abo/kuendigen")
         pruefe(c == 200 and d.get("monate", 0) >= 10 and d.get("erstattungCent") == round(d["monate"] * 3999 / 12),
                "36 Kuendigung unbefristet: Ende in 1 Monat, Erstattung je vollem Monat", d)
-        kf = stripe("GET", "customers", {"email": f["email"]}).get("data", [{}])[0]
-        c, _ = werkzeug(f, "monat")
+            c, _ = werkzeug(f, "monat")
         time.sleep(15)
         rf = [r for r in stripe("GET", "refunds", {"limit": 20}).get("data", []) if (r.get("metadata") or {}).get("grund") == "kuendigung_anteilig"
               and r.get("amount") == d.get("erstattungCent")]

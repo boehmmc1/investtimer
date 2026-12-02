@@ -39,6 +39,11 @@ async def _it_erklaerung(art, request):
         return _JSONResp({"error": f.code}, status_code=f.status)
     z[1] += 1
     _it_erkl_ip[ip] = z
+    from starlette.concurrency import run_in_threadpool  # Stripe und Mail blockieren; Ereignisschleife frei halten
+    return await run_in_threadpool(_it_erklaerung_sync, art, name, email, angaben)
+
+
+def _it_erklaerung_sync(art, name, email, angaben):
     eid, eingang = _vertrag.speichern(art, name, email, angaben)
     ergebnis, ende, gefunden = {}, None, None
     s = _it_stripe()

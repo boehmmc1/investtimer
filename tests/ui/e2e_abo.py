@@ -249,8 +249,7 @@ def aufraeumen():
 
 async def main():
     testlauf.exklusiv() if hasattr(testlauf, "exklusiv") else None
-    if hasattr(testlauf, "warte_auf_scraper"):
-        testlauf.warte_auf_scraper()
+    testlauf.warten_auf_ruhe(20)  # nie gleichzeitig mit dem Scraper (:00/:30)
     db = sqlite3.connect(ai.DB)
     db.execute("INSERT OR REPLACE INTO partner VALUES ('ALT-QA','QA abgelaufen',NULL,1,1000,NULL,?)", (int(time.time() * 1000),))
     db.commit(); db.close()
