@@ -117,6 +117,14 @@ def webhook(ereignis, alt=False):
     return http("POST", "/api/abo/stripe-webhook", roh=roh, kopf={"Stripe-Signature": "t=%d,v1=%s" % (ts, sig), "Content-Type": "application/json"})[0]
 
 
+def kunde_von(k):
+    """Stripe-Kunde aus konto.db (Kunden mit Test Clock fehlen in customers?email=...)."""
+    db = sqlite3.connect(DB)
+    r = db.execute("SELECT stripe_kunde FROM berechtigung WHERE uid=?", (k["id"],)).fetchone()
+    db.close()
+    return r[0] if r else None
+
+
 def werkzeug(k, aktion):
     return api(k, "test/werkzeug", {"aktion": aktion}, timeout=600)
 
@@ -220,8 +228,8 @@ def main():
     # 8 Widerruf (Testphase -> sofort beendet, keine Kosten)
     t_w = time.time()
     c, d, _ = http("POST", "/api/vertrag/widerrufen", {"name": "QA Test", "email": b["email"], "bestelldatum": time.strftime("%Y-%m-%d")})
-    kb = (stripe("GET", "customers", {"email": b["email"]}).get("data") or [{}])[0]
-    sb = (stripe("GET", "subscriptions", {"customer": kb.get("id"), "status": "all"}).get("data") or [{}])[0] if kb.get("id") else {}
+    kb = kunde_von(b)
+    sb = (stripe("GET", "subscriptions", {"customer": kb, "status": "all"}).get("data") or [{}])[0] if kb else {}
     pruefe(c == 200 and sb.get("status") == "canceled" and stand(b).get("premium") is False, "24 Widerruf: Abo sofort beendet, kein Premium", (c, sb.get("status")))
     ok, ev = zugestellt(b["email"], "Widerruf", t_w)
     pruefe(ok, "25 Widerrufsbestaetigung zugestellt", ev)
@@ -237,6 +245,7 @@ def main():
     t_k2 = time.time()
     c, d, _ = http("POST", "/api/vertrag/kuendigen", {"name": "QA Test", "email": cc["email"], "kuendigungsart": "ordentlich", "zeitpunkt": "naechstmoeglich"})
     st = stand(cc)
+    d = d if isinstance(d, dict) else {"roh": str(d)[:100]}
     pruefe(c == 200 and d.get("ende") and st.get("status") == "gekuendigt", "28 Kuendigung ohne Login (Testphase): zum Ende der Testphase", (c, d.get("ende"), st.get("status")))
     ok, ev = zugestellt(cc["email"], "Eingangsbestätigung: Kündigung", t_k2)
     pruefe(ok, "29 Kuendigungsbestaetigung ohne Login zugestellt", ev)

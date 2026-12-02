@@ -30,7 +30,8 @@ async def it_test_resend(request: Request):
         return _JSONResp({"error": "kein Schluessel"}, status_code=500)
     d.update(to=ziel, subject=betreff, **{"from": "InvestTimer TEST <test@investtimer.net>"})
     d.pop("cc", None)
-    r = _rq.post("https://api.resend.com/emails", json=d, timeout=20, headers={"Authorization": "Bearer " + key})
+    from starlette.concurrency import run_in_threadpool
+    r = await run_in_threadpool(lambda: _rq.post("https://api.resend.com/emails", json=d, timeout=20, headers={"Authorization": "Bearer " + key}))
     try:  # Resend-ID fuer Zustellpruefung in Tests (tests/qa/abo_integration.py)
         with open(log, "a") as f:
             f.write("%s resend an=%s id=%s status=%s betreff=%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), ",".join(ziel),

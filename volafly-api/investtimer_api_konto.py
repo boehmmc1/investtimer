@@ -335,6 +335,12 @@ async def it_stripe_webhook(request: Request):
     roh = await request.body()
     if not _it_stripe_signatur_ok(roh, request.headers.get("stripe-signature", ""), geheim):
         return _JSONResp({"error": "signatur"}, status_code=400)
+    # Verarbeitung (Stripe-Abgleich, Mails) im Threadpool: blockiert sonst die Ereignisschleife (Gesamtauftrag 02.12.2026)
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(_it_stripe_webhook_sync, roh)
+
+
+def _it_stripe_webhook_sync(roh):
     try:
         e = json.loads(roh)
         typ, o = str(e.get("type") or ""), (e.get("data") or {}).get("object") or {}
