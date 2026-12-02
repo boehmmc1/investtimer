@@ -971,8 +971,8 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
 <script type="application/json" id="investtimer-result">
 {
  "model": "investtimer-us-market-stress",
- "asOf": "2026-10-28",
- "rounded": 30,
+ "asOf": "2026-11-02",
+ "rounded": 38,
  "count": 14,
  "total": 14,
  "rows": [
@@ -1031,9 +1031,9 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
   }
  ],
  "bloecke": {
-  "volatility": 22.6,
-  "price": 31.5,
-  "positioning": 38.2
+  "volatility": 42.1,
+  "price": 28.0,
+  "positioning": 42.4
  }
 }
 </script>
@@ -3115,7 +3115,7 @@ const KA={de:{
 }};
 const ka=k=>(KA[document.documentElement.lang==='en'?'en':'de'][k])||k;
 const angemeldet=()=>!!(IT.member&&(IT.session||(IT.emailVonSitzung&&IT.emailVonSitzung())));
-const VERSION={"v": "2026.11.27-1238", "d": "27.11.2026"};window.INVESTTIMER_VERSION=VERSION.v;
+const VERSION={"v": "2026.12.02-1957", "d": "02.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
 const zustand={nutzer:null,alarme:null,konto:null,meldung:'',meldungOk:false,laedt:false};
 const sicht=document.createElement('section');sicht.id='konto-ansicht';sicht.className='konto-ansicht';sicht.hidden=true;sicht.setAttribute('aria-labelledby','konto-ansicht-titel');
 ($('#ki-ansicht')||$('.app-header'))?.after(sicht);

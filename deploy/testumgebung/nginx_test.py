@@ -5,7 +5,7 @@ Basic-Auth (/etc/nginx/investtimer-test.htpasswd, legt Michel an), X-Robots-Tag 
 Ohne Basic-Auth (Stand Zweitsitzung 27.11.2026, "auth_basic off; allow all;", weil "satisfy any" + "deny all" sonst 403 liefert):
 - alle /api/-Locations: der Bearer-Token des Frontends ersetzt den Basic-Header (Bearer gegen Basic -> 401); Schutz per Supabase-Token in der API
 - Stripe-Webhook, ACME-Challenge, manifest.json, App-Icons, favicon.ico, sw.js (Browser holen sie ohne Zugangsdaten)
-- robots.txt nur "auth_basic off" (wie auf dem Server)
+- robots.txt "auth_basic off; allow all;" (02.12.2026, sonst 403 von aussen)
 limit_req_status 429 als Sicherheitsnetz. Eigene Logs, keine Statistik.
 Pruefung: python3 nginx_test.py /tmp/x.conf && diff /tmp/x.conf /etc/nginx/sites-available/investtimer-test (muss leer sein)."""
 import re, sys
@@ -38,7 +38,7 @@ s = s[:erster] + """
     allow 187.124.169.24;
     allow 2a02:4780:79:9191::1;
     deny all;
-    location = /robots.txt { auth_basic off; include snippets/investtimer-test-sicherheit.conf; default_type text/plain; return 200 "User-agent: *\\nDisallow: /\\n"; }
+    location = /robots.txt { auth_basic off; allow all; include snippets/investtimer-test-sicherheit.conf; default_type text/plain; return 200 "User-agent: *\\nDisallow: /\\n"; }
     # 27.11.2026 (Zweitsitzung Testumgebung): bei "satisfy any" + "deny all" reicht "auth_basic off" nicht (sonst 403 von aussen),
     # daher zusaetzlich "allow all" in jeder Ausnahme
     location ^~ /.well-known/acme-challenge/ { auth_basic off; allow all; root /var/www/html; }
