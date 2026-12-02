@@ -1,0 +1,12 @@
+[Unit]
+Description=InvestTimer Testumgebung: Partnerbericht fuer den Vormonat (CSV + Gutschrift-Entwurf an info@, Betreff [TEST])
+
+[Service]
+Type=oneshot
+WorkingDirectory=/var/www/investtimer-test
+Environment=INVESTTIMER_KONTO_DB=/var/lib/investtimer-test/konto.db
+Environment=IT_STRIPE_DATEI=stripe-test
+Environment=IT_RESEND_API=http://127.0.0.1:8101/v1/test/resend
+Environment=IT_ENV_DATEI=/root/investtimer-test-api/.env
+ExecStart=/usr/bin/python3 /var/www/investtimer-test/server/partner_bericht.py --ordner /var/lib/investtimer-test/partnerberichte
+Nice=10

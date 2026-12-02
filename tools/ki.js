@@ -269,7 +269,7 @@ async function fragen(text){
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify({frage:text,verlauf:verlaufMsgs,sprache:sp()})});
   if(r.status===401){antwort={rolle:'fehler',text:'fLogin'}}
   else if(r.status===429){const d=await r.json().catch(()=>({}));const aus=d.error==='ausgelastet';
-   antwort={rolle:'fehler',text:aus?'fAusgelastet':'fLimit'};freiSetzen(Object.assign({},st.frei,aus?{ausgelastet:true}:{verbraucht:true}))}
+   antwort={rolle:'fehler',text:aus?'fAusgelastet':(IT.premiumSperre&&IT.kostenlosAn?'fPremium':'fLimit')};freiSetzen(Object.assign({},st.frei,aus?{ausgelastet:true}:{verbraucht:true}))}
   else if(r.status===403){antwort={rolle:'fehler',text:'fPremium'}}  /* Premium-Pflicht, freies Konto (Nachtrag N2) */
   else if(r.status===503){antwort={rolle:'fehler',text:'fAus'}}
   else if(!r.ok){antwort={rolle:'fehler',text:'fNetz'}}

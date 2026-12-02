@@ -50,11 +50,26 @@ def _it_stripe():
     return s
 
 
-def _it_premium_noetig(uid):
-    """None = erlaubt, sonst Fehlerantwort. Ohne Pflicht-Schalter gilt der bisherige Zugang (Anmeldung reicht)."""
+def _it_premium_noetig(uid, kostenlos=False):
+    """None = erlaubt, sonst Fehlerantwort. Ohne Pflicht-Schalter gilt der bisherige Zugang (Anmeldung reicht).
+    kostenlos=True: Funktion gehoert (begrenzt) zum kostenlosen Konto (Block H, Schalter IT_KOSTENLOS): 1 Alarm, Beispielfragen der KI."""
     if not _it_schalter("IT_PREMIUM_PFLICHT") or _konto.ist_premium(uid):
         return None
+    if kostenlos and _it_schalter("IT_KOSTENLOS"):
+        return None
     return _JSONResp({"error": "premium"}, status_code=403)
+
+
+IT_KOSTENLOS_ALARME = 1
+
+
+def _it_kostenlos_grenze(uid):
+    """Kostenloses Konto: hoechstens IT_KOSTENLOS_ALARME Alarme. None = ok, sonst 403 kostenlos_grenze."""
+    if not _it_schalter("IT_PREMIUM_PFLICHT") or _konto.ist_premium(uid) or not _it_schalter("IT_KOSTENLOS"):
+        return None
+    if len(_alarme.liste(uid).get("alarme") or []) >= IT_KOSTENLOS_ALARME:
+        return _JSONResp({"error": "kostenlos_grenze"}, status_code=403)
+    return None
 
 
 def _it_rc_api():
@@ -84,7 +99,15 @@ def _it_konto_antwort(uid):
     s.update(pflicht=pflicht, paywall=_it_schalter("IT_PAYWALL") and _it_stripe() is not None,
              appKauf=bool(_it_geheim("revenuecat").get("apple_public")),
              ki=_it_ki_stand(uid), teilenAktuell=_it_env("IT_TEILEN_AKTUELL") == "1",
-             tarife=_konto.TARIFE)
+             tarife=_konto.TARIFE, kostenlos=_it_schalter("IT_KOSTENLOS"), kleinunternehmer=_it_schalter("IT_KLEINUNTERNEHMER"),
+             testwerkzeuge=os.environ.get("IT_TESTUMGEBUNG") == "1")
+    try:
+        import investtimer_abo as _abo_k
+        s["partnerCode"] = _abo_k.partner_kunde_code(uid)
+        e = [x for x in _abo_k.erstattungen_faellig(10 ** 15) if x.get("uid") == uid]
+        s["erstattungCent"] = e[0]["betrag_cent"] if e else None
+    except Exception:
+        pass
     return _JSONResp(s, headers={"Cache-Control": "no-store"})
 
 
@@ -174,6 +197,7 @@ async def it_konto_loeschen(request: Request):
         _konto.loeschen_pruefen(uid)
     except _konto.Fehler as f:
         return _JSONResp({"error": f.code, "konto": _konto.status(uid)}, status_code=f.status)
+    email_vorher = _it_email(request)
     try:
         key = _it_service_role()
         r = _rq.delete(_it_env("IT_SUPABASE_URL").rstrip("/") + "/auth/v1/admin/users/" + uid,
@@ -197,6 +221,14 @@ async def it_konto_loeschen(request: Request):
         except Exception as e:
             print(f"[investtimer] revenuecat loeschen: {type(e).__name__}", flush=True)
     print("[investtimer] Konto geloescht", flush=True)
+    if email_vorher and _it_schalter("IT_ABO_MAILS"):
+        try:
+            _vertrag.senden(_it_resend(), email_vorher, "Dein InvestTimer-Konto ist gelöscht",
+                            "Hallo,\n\nwie gewünscht haben wir dein InvestTimer-Konto gelöscht: Anmeldung, Alarme, Abo-Stand und KI-Verlauf. "
+                            "Gesetzlich aufzubewahrende Belege (z. B. Rechnungen bei Stripe) bleiben bis zum Ende der Aufbewahrungsfrist erhalten.\n\n"
+                            "Den zeitversetzten Marktstress kannst du weiter ohne Konto ansehen." + _vertrag.FUSS, kopie=False)
+        except Exception as ex:
+            print(f"[investtimer] loeschmail: {type(ex).__name__}", flush=True)
     return {"ok": True}
 
 
@@ -250,7 +282,7 @@ async def it_abo_checkout(request: Request):
     elif email:
         felder["customer_email"] = email
     if test:
-        felder["subscription_data[trial_period_days]"] = "7"
+        felder["subscription_data[trial_period_days]"] = "30"
         felder["subscription_data[trial_settings][end_behavior][missing_payment_method]"] = "cancel"
     if s.get("steuer_automatisch"):
         felder["automatic_tax[enabled]"] = "true"
@@ -339,14 +371,17 @@ async def it_stripe_webhook(request: Request):
         nachher = stand.get("status")
         if vorher != nachher:
             print(f"[investtimer] stripe {typ}: {vorher} -> {nachher}", flush=True)
-        anlass_typ = ("INITIAL_PURCHASE" if nachher in ("test", "aktiv") and vorher in (None, "frei", "abgelaufen", "erstattet")
-                      else "RENEWAL" if vorher == "test" and nachher == "aktiv"
-                      else "CANCELLATION" if nachher == "gekuendigt" and vorher != "gekuendigt"
-                      else "EXPIRATION" if nachher == "abgelaufen" and vorher != "abgelaufen" else None)
+        # Bestellbestaetigung und Zahlungsmails kommen aus der Bestellseite bzw. _it_webhook_zusatz; hier nur Kuendigung und Ende
+        anlass_typ = ("CANCELLATION" if nachher == "gekuendigt" and vorher != "gekuendigt"
+                      else "EXPIRATION" if nachher == "abgelaufen" and vorher not in ("abgelaufen", "erstattet") else None)
         try:
-            _it_abo_mail(uid, _vertrag.abo_anlass(anlass_typ, "TRIAL" if nachher == "test" else "NORMAL", vorher, "stripe"), stand)
+            _it_abo_mail(uid, _vertrag.abo_anlass(anlass_typ, "NORMAL", vorher, "stripe"), stand)
         except Exception as ex:
             print(f"[investtimer] abo-mail: {type(ex).__name__}", flush=True)
+    try:
+        _it_webhook_zusatz(typ, o, uid)
+    except Exception as ex:
+        print(f"[investtimer] webhook zusatz: {type(ex).__name__}", flush=True)
     return {"ok": True}
 
 

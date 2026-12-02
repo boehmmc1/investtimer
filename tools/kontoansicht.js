@@ -83,7 +83,8 @@ function htmlAn(){
 }
 function htmlAus(){
  return '<div class="konto-kopf"><span class="eyebrow konto-eyebrow">'+ka('eyebrow')+'</span><h2 id="konto-ansicht-titel" tabindex="-1">'+ka('titelAus')+'</h2><p class="konto-aus-satz">'+ka('ausSatz')+'</p>'
-  +'<button type="button" class="primary konto-anmelden" data-konto="anmelden">'+ka('anmelden')+'</button></div>'+sprachwahl()
+  +'<button type="button" class="primary konto-anmelden" data-konto="anmelden">'+ka('anmelden')+'</button>'
+  +(typeof PAYWALL_AN!=='undefined'&&PAYWALL_AN?'<button type="button" class="secondary konto-premium" data-konto="premium">'+t('premiumAnsehen')+'</button>':'')+'</div>'+sprachwahl()
   +'<div class="konto-block"><ul class="konto-liste">'+zeileKnopf('faq',ka('faq'),ka('faqText'))+zeileKnopf('feedback',ka('feedback'),ka('feedbackText'))+'</ul></div>'+fuss();
 }
 function zeichne(){
@@ -135,6 +136,7 @@ async function ueberallAbmelden(b){
 sicht.addEventListener('click',e=>{
  const b=e.target.closest('[data-konto]');if(!b)return;const a=b.dataset.konto;
  if(a==='anmelden')$('#account-login')?.click();
+ if(a==='premium'&&IT.oeffnePremium)IT.oeffnePremium(e.target.closest('button'));
  else if(a==='alarme')IT.alarmListe&&IT.alarmListe(b);
  else if(a==='alarm-neu')IT.alarmNeu&&IT.alarmNeu(b);
  else if(a==='install')IT.oeffneInstall&&IT.oeffneInstall(b);

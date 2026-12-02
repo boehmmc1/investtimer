@@ -753,7 +753,7 @@ async def it_alarm_neu(request: Request):
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    sperre = _it_premium_noetig(uid)
+    sperre = _it_premium_noetig(uid, kostenlos=True) or _it_kostenlos_grenze(uid)
     if sperre:
         return sperre
     d = await _it_json(request)
@@ -786,7 +786,7 @@ async def it_geraet(request: Request):
     uid, fehler = _it_nutzer_oder_fehler(request)
     if fehler:
         return fehler
-    sperre = _it_premium_noetig(uid)
+    sperre = _it_premium_noetig(uid, kostenlos=True)
     if sperre:
         return sperre
     return _it_alarm_antwort(_alarme.geraet_speichern, uid, await _it_json(request))
@@ -862,7 +862,7 @@ def it_chat(req: ITChatReq, request: Request):
         uid = _it_check_user(request.headers.get("authorization"))
         if not uid:
             return _JSONResp({"error": "login"}, status_code=401)
-        sperre = _it_premium_noetig(uid)
+        sperre = _it_premium_noetig(uid, kostenlos=True)  # kostenloses Konto: nur Beispielfragen (freie Fragen 0, siehe _it_ki_limits)
         if sperre:
             return sperre
         limit_konto = _it_ki_limits(uid)[0]

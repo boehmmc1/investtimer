@@ -152,14 +152,14 @@ TEXTE_KONTO_DE = ("filmEyebrow:'KURZ ERKLÄRT',filmTitel:'Die Idee in 49 Sekunde
                   "loeschenEingabe:'Zur Bestätigung „löschen“ eingeben',loeschenKnopf:'Konto endgültig löschen',loeschenWort:'Bitte gib „löschen“ ein.',"
                   "loeschenAbo:'Dein Abo verlängert sich noch automatisch. Kündige es zuerst unter „Abo verwalten“, dann kannst du das Konto löschen.',"
                   "geloeschtTitel:'Dein Konto ist gelöscht.',geloeschtText:'Alle Daten zu deinem Konto sind entfernt. Den zeitversetzten Wert siehst du weiter ohne Anmeldung.',"
-                  "paywallEyebrow:'INVESTTIMER PREMIUM',paywallTitel:'Marktstress aktuell, mit KI-Analyse.',"
-                  "paywallIntro:'Premium schaltet alles frei, was über den zeitversetzten Wert hinausgeht:',"
-                  "v1:'Aktueller Marktstress, alle 10 Minuten neu',v2:'Vollständige historische Entwicklung',v3:'Alle Einzelindikatoren im Detail',"
-                  "v4:'KI-Analysen: Fragen zum aktuellen Stand, verständlich beantwortet',v5:'Eigene Schwellen mit Push-Mitteilung',"
+                  "paywallEyebrow:'INVESTTIMER PREMIUM',paywallTitel:'Marktstress live. Und verständlich erklärt.',"
+                  "paywallIntro:'Premium zeigt dir den Marktstress, wie er gerade ist, und erklärt dir, was dahintersteckt.',"
+                  "v1:'Aktueller Marktstress statt Stand vom Vormonat',v2:'Der komplette Verlauf, über alle Jahre',v3:'Die drei Blickwinkel und ihre Bestandteile, immer aktuell',"
+                  "v4:'Deine KI zum Markt: Frag nach, hak nach und lass dir jeden Wert und jede Bewegung in Ruhe erklären, im Gespräch, so lange, bis es klar ist.',v5:'Alarme per Push oder E-Mail, wenn der Marktstress deine Schwelle überquert',"
                   "tarifWahl:'Tarif wählen',tarifJahr:'Jährlich',tarifMonat:'Monatlich',tarifSpar:'rund 33 % günstiger',tarifJahrSub:'entspricht 3,33 € im Monat',"
-                  "tarifDanach:'{preis} pro {intervall}',tarifTest:'Die ersten 7 Tage sind kostenlos. Danach {danach}, erste Abbuchung am {datum}.',"
+                  "tarifDanach:'{preis} pro {intervall}',tarifTest:'Die ersten 30 Tage sind kostenlos. Danach {danach}, erste Abbuchung am {datum}.',satzMonat:'Die ersten {tage} Tage sind kostenlos. Danach 4,99 € im Monat, erste Abbuchung am {datum}. Das Abo verlängert sich monatlich, bis du kündigst. Kündigen geht jederzeit, auch in der Testphase.',satzJahr:'Die ersten {tage} Tage sind kostenlos. Danach 39,99 € für das erste Jahr, erste Abbuchung am {datum}. Danach läuft das Abo unbefristet weiter und ist jederzeit mit einem Monat Frist kündbar; zu viel Gezahltes erstatten wir anteilig.',satzMonatOhne:'4,99 € im Monat, erste Abbuchung bei der Bestellung. Das Abo verlängert sich monatlich, bis du kündigst. Kündigen geht jederzeit.',satzJahrOhne:'39,99 € für das erste Jahr, Abbuchung bei der Bestellung. Danach läuft das Abo unbefristet weiter und ist jederzeit mit einem Monat Frist kündbar; zu viel Gezahltes erstatten wir anteilig.',weiterBestellung:'Weiter zur Bestellung',widerrufLink:'Widerrufsbelehrung',ustInkl:'Preise inkl. USt.',ustKlein:'Kein Ausweis der Umsatzsteuer nach § 19 UStG.',keineBeratung:'Keine Anlageberatung.',aboKuendigen:'Abo kündigen',aboKuendigenFrage:'Abo wirklich kündigen?',aboKuendigenJa:'Ja, kündigen',aboGekuendigt:'Gekündigt. Dein Abo endet am {datum}.',aboErstattung:' Wir erstatten dir {betrag}.',aboZahlungsmittel:'Zahlungsmittel und Rechnungen',twTitel:'Testwerkzeuge (nur Testumgebung)',twLaeuft:'Läuft …',tw_testphase_beenden:'Testphase jetzt beenden',tw_erinnerung:'Erinnerungsmail jetzt senden',tw_monat:'Einen Monat vorspulen',tw_jahr:'Ein Jahr vorspulen',tw_zahlungsausfall:'Zahlungsausfall simulieren',tw_zuruecksetzen:'Testkonto zurücksetzen',"
                   "tarifAuto:'Das Abo verlängert sich automatisch, bis du kündigst. Kündigen geht jederzeit, auch in der Testphase, ohne Kündigungsfrist zum Ende des laufenden Zeitraums.',"
-                  "ctaTest:'7 Tage kostenlos testen',ctaAbo:'Premium abonnieren',wiederherstellen:'Käufe wiederherstellen',"
+                  "ctaTest:'Weiter zur Bestellung',ctaAbo:'Weiter zur Bestellung',wiederherstellen:'Käufe wiederherstellen',"
                   "paywallFuss:'Preise inkl. USt. Keine Anlageberatung.',agb:'Abo-Bedingungen',datenschutz:'Datenschutz',zurueck:'Zurück',"
                   "fehlerSchonPremium:'Du hast Premium bereits. Details siehst du unter „Mein Konto“.',fehlerAbbruch:'Der Kauf wurde abgebrochen.',"
                   "fehlerInaktiv:'Abos sind gerade nicht verfügbar.',")
@@ -190,14 +190,14 @@ TEXTE_KONTO_EN = ("filmEyebrow:'QUICK EXPLAINER',filmTitel:'The idea in 49 secon
                   "loeschenEingabe:'Type „löschen“ to confirm',loeschenKnopf:'Delete account permanently',loeschenWort:'Please type „löschen“.',"
                   "loeschenAbo:'Your subscription still renews automatically. Cancel it under „Manage“ first, then delete the account.',"
                   "geloeschtTitel:'Your account has been deleted.',geloeschtText:'All data linked to your account has been removed. The delayed reading stays available without sign-in.',"
-                  "paywallEyebrow:'INVESTTIMER PREMIUM',paywallTitel:'Live market stress, with AI analysis.',"
-                  "paywallIntro:'Premium unlocks everything beyond the delayed reading:',"
-                  "v1:'Latest market stress, updated every 10 minutes',v2:'Full history',v3:'Every indicator in detail',"
-                  "v4:'AI analysis: questions about the current reading, answered plainly',v5:'Your own thresholds with push notifications',"
+                  "paywallEyebrow:'INVESTTIMER PREMIUM',paywallTitel:'Market stress, live. And clearly explained.',"
+                  "paywallIntro:'Premium shows you market stress as it is right now and explains what is behind it.',"
+                  "v1:'Current market stress instead of last month\'s reading',v2:'The complete history, across all years',v3:'The three perspectives and their components, always current',"
+                  "v4:'Your AI for the market: ask, follow up and have every reading and every move explained calmly, in conversation, until it is clear.',v5:'Alerts by push or email when market stress crosses your threshold',"
                   "tarifWahl:'Choose a plan',tarifJahr:'Yearly',tarifMonat:'Monthly',tarifSpar:'about 33 % less',tarifJahrSub:'equals €3.33 a month',"
-                  "tarifDanach:'{preis} per {intervall}',tarifTest:'The first 7 days are free. Then {danach}, first charge on {datum}.',"
+                  "tarifDanach:'{preis} per {intervall}',tarifTest:'The first 30 days are free. Then {danach}, first charge on {datum}.',satzMonat:'The first {tage} days are free. Then €4.99 per month, first charge on {datum}. The subscription renews monthly until you cancel. You can cancel at any time, including during the trial.',satzJahr:'The first {tage} days are free. Then €39.99 for the first year, first charge on {datum}. After that the subscription continues indefinitely and can be cancelled at any time with one month\'s notice; we refund any overpayment pro rata.',satzMonatOhne:'€4.99 per month, first charge when you order. The subscription renews monthly until you cancel. You can cancel at any time.',satzJahrOhne:'€39.99 for the first year, charged when you order. After that the subscription continues indefinitely and can be cancelled at any time with one month\'s notice; we refund any overpayment pro rata.',weiterBestellung:'Continue to order',widerrufLink:'Right of withdrawal',ustInkl:'Prices incl. VAT.',ustKlein:'No VAT shown (small business, § 19 UStG).',keineBeratung:'Not investment advice.',aboKuendigen:'Cancel subscription',aboKuendigenFrage:'Really cancel your subscription?',aboKuendigenJa:'Yes, cancel',aboGekuendigt:'Cancelled. Your subscription ends on {datum}.',aboErstattung:' We will refund {betrag}.',aboZahlungsmittel:'Payment method and invoices',twTitel:'Test tools (test environment only)',twLaeuft:'Running …',tw_testphase_beenden:'End trial now',tw_erinnerung:'Send reminder email now',tw_monat:'Fast-forward one month',tw_jahr:'Fast-forward one year',tw_zahlungsausfall:'Simulate failed payment',tw_zuruecksetzen:'Reset test account',"
                   "tarifAuto:'The subscription renews automatically until you cancel. You can cancel any time, also during the trial, effective at the end of the current period.',"
-                  "ctaTest:'Try 7 days free',ctaAbo:'Subscribe to Premium',wiederherstellen:'Restore purchases',"
+                  "ctaTest:'Continue to order',ctaAbo:'Continue to order',wiederherstellen:'Restore purchases',"
                   "paywallFuss:'Prices incl. VAT. Not investment advice.',agb:'Subscription terms',datenschutz:'Privacy',zurueck:'Back',"
                   "fehlerSchonPremium:'You already have Premium. See „My account“ for details.',fehlerAbbruch:'The purchase was cancelled.',"
                   "fehlerInaktiv:'Subscriptions are not available right now.',")
@@ -1021,7 +1021,7 @@ def main(source, target_dir, preview, anmeldung=None):
     html = once(html, "new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});\nupdate();",
                 "new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});\n"
                 "document.addEventListener('investtimer:update',update);\nupdate();" + (
-                    "\nif(IT.neuesPasswort){IT.zugangModus('neu');openAccess(null)}else if(IT.anmeldeFehler){IT.zugangModus('code-email');zugangsFehler=t('linkExpired');openAccess(null)}\n" + ALARM_JS + "\n" + KONTO_JS.replace("__FILM_AN__", "true" if film_schalter() else "false").replace("__VERSION__", json.dumps(VERSION)).replace("__FAQ__", json.dumps(faq_liste(), ensure_ascii=False))
+                    "\nif(IT.neuesPasswort){IT.zugangModus('neu');openAccess(null)}else if(IT.anmeldeFehler){IT.zugangModus('code-email');zugangsFehler=t('linkExpired');openAccess(null)}\n" + ALARM_JS + "\n" + KONTO_JS.replace("__FILM_AN__", "true" if film_schalter() else "false").replace("__PAYWALL_AN__", "true" if schalter("IT_PAYWALL") else "false").replace("__KLEINUNTERNEHMER__", "true" if schalter("IT_KLEINUNTERNEHMER") else "false").replace("__TESTWERKZEUGE__", "true" if os.environ.get("IT_TESTUMGEBUNG") == "1" else "false").replace("__KOSTENLOS__", "true" if schalter("IT_KOSTENLOS") else "false").replace("__VERSION__", json.dumps(VERSION)).replace("__FAQ__", json.dumps(faq_liste(), ensure_ascii=False))
                     if anmeldung else ""), "Zugang Aktualisierung")
 
     # Stile: Mobil-Nachschaerfung hinter die Export-Stile, Ergaenzungen hinter die Zugangs-Stile
@@ -1078,6 +1078,12 @@ def main(source, target_dir, preview, anmeldung=None):
     html, _robust = robust.anwenden(html)  # Block E: Anzeige bricht bei fehlenden Elementen nicht ab
     html = base64_auslagern(html, target)
     (target / "index.html").write_text(html, encoding="utf-8")
+    if schalter("IT_PAYWALL") and anmeldung:  # Bestellseite (Block C) nur mit Paywall (Testumgebung)
+        import bestellseite
+        bestellseite.bauen(target, anmeldung, os.environ.get("IT_TESTUMGEBUNG") == "1")
+    if os.environ.get("IT_TESTUMGEBUNG") == "1":  # Rechtstexte-Entwuerfe und Testanleitung nur auf test (Bloecke E, K4)
+        import testseiten
+        testseiten.bauen(target)
     for f in (target / "media").glob("invest-timer*"):  # alter Film (mit S&P-500-Kurve, LIC-001) wird nie ausgeliefert
         f.unlink()
     for f in (target / "media").glob("film-*"):

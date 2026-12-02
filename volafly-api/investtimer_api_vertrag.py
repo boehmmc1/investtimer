@@ -42,22 +42,28 @@ async def _it_erklaerung(art, request):
     eid, eingang = _vertrag.speichern(art, name, email, angaben)
     ergebnis, ende, gefunden = {}, None, None
     s = _it_stripe()
+    plan = None
     if art == "kuendigung" and angaben["kuendigungsart"] == "ordentlich" and angaben["zeitpunkt"] == "naechstmoeglich" and s:
         try:
             abos = _vertrag.stripe_abos(s, email)
             gefunden = bool(abos)
-            erstattung = False
-            for abo in abos:
-                ende = _vertrag.stripe_kuendigen(s, abo)
-                erstattung = erstattung or bool(ende and (_vertrag._periodenende(abo) or 0) > ende + 86400)
-            ergebnis = {"stripe_abos": len(abos), "ende": ende, "erstattung_von_hand": erstattung}
+            for abo in abos:  # Laufzeitregeln (Block D): Testphase/Monat zum Periodenende, Jahr mit Monatsfrist und Teilerstattung
+                plan = _it_abo_kuendigen(abo, email=email, quelle="ohne_login")
+                ende = plan["ende"]
+            ergebnis = {"stripe_abos": len(abos), "ende": ende, "erstattung_cent": (plan or {}).get("erstattung_cent", 0)}
         except Exception as e:
             print(f"[investtimer] kuendigung stripe: {type(e).__name__}", flush=True)
             ergebnis = {"stripe_fehler": type(e).__name__}
+    elif art == "widerruf" and s:
+        try:
+            ergebnis = _it_widerruf_ausfuehren(email)
+        except Exception as e:
+            print(f"[investtimer] widerruf stripe: {type(e).__name__}", flush=True)
+            ergebnis = {"stripe_fehler": type(e).__name__}
     else:
         ergebnis = {"manuell": True}
-    text = (_vertrag.text_kuendigung(name, eingang, angaben, ende, gefunden, ergebnis.get("erstattung_von_hand")) if art == "kuendigung"
-            else _vertrag.text_widerruf(name, eingang, angaben))
+    text = (_vertrag.text_kuendigung(name, eingang, angaben, ende, gefunden, plan) if art == "kuendigung"
+            else _vertrag.text_widerruf(name, eingang, angaben, ergebnis))
     betreff = "Eingangsbestätigung: Kündigung" if art == "kuendigung" else "Eingangsbestätigung: Widerruf"
     ergebnis["mail"] = _vertrag.senden(_it_resend(), email, betreff, text)
     _vertrag.ergebnis_setzen(eid, ergebnis)
@@ -96,8 +102,14 @@ def it_abo_erinnerungen(request: Request):
     if (request.client.host if request.client else "") != "127.0.0.1" or request.headers.get("x-real-ip"):
         return _JSONResp({"error": "intern"}, status_code=403)
     jetzt = _konto.jetzt_ms()
-    with _konto.verbinden() as db:
+    with _konto.verbinden() as db:  # Erinnerung 7 Tage vor Ende der Testphase (Gesamtauftrag 02.12.2026)
         uids = [r[0] for r in db.execute("SELECT uid FROM berechtigung WHERE status='test' AND verlaengerung=1 "
-                                          "AND premium_bis BETWEEN ? AND ?", (jetzt, jetzt + 2 * 86400000))]
-    n = sum(1 for uid in uids if _it_abo_mail(uid, "testende"))
-    return {"geprueft": len(uids), "gesendet": n}
+                                          "AND premium_bis BETWEEN ? AND ?", (jetzt, jetzt + 7 * 86400000))]
+    n = 0
+    if _it_schalter("IT_ABO_MAILS"):
+        n = sum(1 for uid in uids if _it_erinnerung_senden(uid, _konto.status(uid)))
+    erstattet = 0
+    import investtimer_abo as _abo_e
+    for e in _abo_e.erstattungen_faellig():  # Sicherheitsnetz, falls der Webhook zum Vertragsende fehlte
+        erstattet += 1 if _it_erstattung_ausfuehren(e) else 0
+    return {"geprueft": len(uids), "gesendet": n, "erstattet": erstattet}

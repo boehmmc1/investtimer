@@ -537,3 +537,10 @@ a.wordmark:active{transform:scale(.96);opacity:.72}
 .start-frage .primary.warn{background:#a24524;color:#fff}
 .zeitversatz-premium{font-weight:600}
 body.premium-sperre .snapshot-label{visibility:hidden}
+/* Gesamtauftrag 02.12.2026: Zweitknopf (Abo kuendigen, Premium ansehen ausgeloggt, Testwerkzeuge) */
+button.secondary{min-height:44px;border:1px solid #2e6d5c;background:transparent;color:#2e6d5c;border-radius:10px;font:inherit;font-weight:600;padding:0 14px;cursor:pointer}
+button.secondary.full{width:100%;margin-top:8px}
+button.secondary:hover,button.secondary:focus-visible{background:#eaf2ee}
+.konto-premium{margin-top:8px;width:100%}
+.testwerkzeuge{border:1px dashed #a24524;border-radius:12px;padding:8px 12px;margin:12px 0}
+.testwerkzeuge summary{color:#a24524;font-weight:600}

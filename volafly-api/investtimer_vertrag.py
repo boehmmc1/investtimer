@@ -174,7 +174,7 @@ FUSS = ("\n\nInvestTimer · investtimer.net\nFragen? Antworte einfach auf diese 
         "(Einstellungen → dein Name → Abonnements).")
 
 
-def text_kuendigung(name, eingang, angaben, ende, gefunden, erstattung=False):
+def text_kuendigung(name, eingang, angaben, ende, gefunden, plan=None):
     art = "ordentliche Kündigung" if angaben["kuendigungsart"] == "ordentlich" else "außerordentliche Kündigung"
     zp = "zum nächstmöglichen Zeitpunkt" if angaben["zeitpunkt"] == "naechstmoeglich" else "zum " + angaben["datum"]
     zeilen = ["Hallo %s," % name,
@@ -182,9 +182,13 @@ def text_kuendigung(name, eingang, angaben, ende, gefunden, erstattung=False):
               "Deine Angaben:\nVertrag: %s\nArt: %s\nZeitpunkt: %s%s" % (
                   angaben["vertrag"], art, zp, ("\nGrund: " + angaben["grund"]) if angaben.get("grund") else "")]
     if ende:
-        zeilen.append("Dein Abo endet am %s. Bis dahin kannst du Premium weiter nutzen, danach wird nichts mehr abgebucht." % datum_text(ende))
-        if erstattung:
-            zeilen.append("Für die bereits bezahlte Zeit nach diesem Datum erstatten wir dir den Betrag anteilig auf dein Zahlungsmittel.")
+        zeilen.append("Deine Kündigung wirkt zum %s. Bis dahin kannst du Premium weiter nutzen, danach wird nichts mehr abgebucht." % datum_text(ende))
+        plan = plan if isinstance(plan, dict) else {}
+        if plan.get("art") == "test":
+            zeilen.append("Du hast in der kostenlosen Testphase gekündigt. Es entstehen keine Kosten.")
+        if plan.get("erstattung_cent"):
+            zeilen.append("Für %d volle Monate nach dem Vertragsende erstatten wir dir %s auf dein Zahlungsmittel, spätestens 14 Tage nach dem %s." % (
+                plan.get("monate", 0), ("%.2f" % (plan["erstattung_cent"] / 100)).replace(".", ",") + " €", datum_text(ende)))
     elif gefunden is False:
         zeilen.append("Zu dieser E-Mail-Adresse haben wir kein laufendes Abo über die Website gefunden. Wir prüfen deine Angaben "
                       "von Hand und melden uns, wann dein Vertrag endet.")
@@ -193,12 +197,22 @@ def text_kuendigung(name, eingang, angaben, ende, gefunden, erstattung=False):
     return "\n\n".join(zeilen) + FUSS
 
 
-def text_widerruf(name, eingang, angaben):
+def text_widerruf(name, eingang, angaben, ergebnis=None):
+    ergebnis = ergebnis or {}
+    if ergebnis.get("abos"):
+        folge = ("Dein Abo ist beendet, Premium endet sofort. %s" % (
+            "Alle Zahlungen (%s) erstatten wir dir auf dein Zahlungsmittel; das dauert meist 5 bis 10 Tage." % (
+                ("%.2f" % (ergebnis["erstattet_cent"] / 100)).replace(".", ",") + " €")
+            if ergebnis.get("erstattet_cent") else "Es wurde nichts abgebucht, es entstehen keine Kosten."))
+    elif ergebnis.get("ausserhalb_frist"):
+        folge = "Die Widerrufsfrist von 14 Tagen ist abgelaufen. Wir prüfen deine Erklärung von Hand und melden uns; kündigen kannst du jederzeit."
+    else:
+        folge = "Wir bearbeiten den Widerruf und melden uns mit den Einzelheiten zur Rückzahlung."
     return "\n\n".join([
         "Hallo %s," % name,
         "wir haben deinen Widerruf am %s erhalten." % zeit_text(eingang),
         "Vertrag: %s%s" % (angaben["vertrag"], ("\nBestellt am: " + angaben["bestelldatum"]) if angaben.get("bestelldatum") else ""),
-        "Wir bearbeiten den Widerruf und melden uns mit den Einzelheiten zur Rückzahlung."]) + FUSS
+        folge]) + FUSS
 
 
 # --- Abo-Mails (FR-020) ----------------------------------------------------
@@ -218,7 +232,7 @@ def abo_mail_text(anlass, s):
     preis = "%s pro %s" % (s.get("preis") or "", s.get("intervall") or "")
     bis = datum_text(s["premiumBis"] / 1000) if s.get("premiumBis") else ""
     if anlass == "teststart":
-        return ("Deine 7 Tage InvestTimer Premium laufen",
+        return ("Deine 30 Tage InvestTimer Premium laufen",
                 "Willkommen bei InvestTimer Premium. Deine kostenlose Testphase läuft bis %s.\n\n"
                 "Danach beginnt dein Abo (%s) automatisch, die erste Abbuchung erfolgt am %s. "
                 "Wenn du das nicht möchtest, kündige vorher unter „Mein Konto“ → „Abo verwalten oder kündigen“ – dann wird nichts abgebucht." % (bis, preis, bis))

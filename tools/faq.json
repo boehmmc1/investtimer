@@ -136,22 +136,22 @@
    "abo": true,
    "de": {
     "f": "Gibt es eine Testphase?",
-    "a": "Ja, die ersten 7 Tage sind kostenlos. Erst danach wird der gewählte Tarif abgebucht; das Datum der ersten Abbuchung siehst du vor dem Abschluss."
+    "a": "Ja, die ersten 30 Tage sind kostenlos, mit einem Partner-Code 60 Tage. Die Testphase gibt es einmal je Person. Erst danach wird der gewählte Tarif abgebucht; das Datum der ersten Abbuchung siehst du vor der Bestellung."
    },
    "en": {
     "f": "Is there a free trial?",
-    "a": "Yes, the first 7 days are free. Only then is the chosen plan charged; you see the date of the first charge before you subscribe."
+    "a": "Yes, the first 30 days are free, or 60 days with a partner code. The trial is available once per person. Only then is the chosen plan charged; you see the date of the first charge before you order."
    }
   },
   {
    "abo": true,
    "de": {
     "f": "Wie kündige ich?",
-    "a": "Jederzeit, auch in der Testphase, ohne Kündigungsfrist zum Ende des laufenden Zeitraums: unter Konto bei „Abo verwalten“ oder ohne Anmeldung über den Link zur Kündigung in der Fußzeile."
+    "a": "Jederzeit, auch ohne Anmeldung über „Verträge hier kündigen“ in der Fußzeile oder unter Konto bei „Abo kündigen“. In der Testphase kostenlos. Das Monatsabo endet zum Ende des laufenden Monats. Das Jahresabo endet bei Kündigung bis einen Monat vor Ende des ersten Jahres zu dessen Ende; danach ist es jederzeit mit einem Monat Frist kündbar, zu viel Gezahltes erstatten wir anteilig."
    },
    "en": {
     "f": "How do I cancel?",
-    "a": "Any time, also during the trial, effective at the end of the current period: under Account at “Manage subscription”, or without signing in via the cancellation link in the footer."
+    "a": "At any time, without signing in via “Cancel contracts here” in the footer or under Account at “Cancel subscription”. Free during the trial. The monthly plan ends at the end of the current month. The yearly plan ends at the end of the first year if you cancel at least one month before; after that you can cancel at any time with one month's notice and we refund any overpayment pro rata."
    }
   },
   {

@@ -1,0 +1,9 @@
+[Unit]
+Description=InvestTimer Testumgebung: Partnerbericht am 5. jedes Monats 06:00 (Europe/Berlin)
+
+[Timer]
+OnCalendar=*-*-05 06:00:00 Europe/Berlin
+Persistent=true
+
+[Install]
+WantedBy=timers.target

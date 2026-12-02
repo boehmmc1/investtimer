@@ -62,10 +62,58 @@ s = s.replace("    limit_conn_status 429;\n", "    limit_conn_status 429;\n    #
 API = ("        # API: ohne Basic-Auth (Bearer-Token des Frontends ersetzt sonst den Basic-Header -> 401); Schutz per Supabase-Token in der API\n"
        "        auth_basic off;\n        allow all;\n")
 s = re.sub(r"(\n    location (?:= |~ \^)/api/(?!abo/stripe-webhook \{)[^\n]*\{\n)", lambda m: m.group(1) + API, s)
+# Gesamtauftrag 02.12.2026 (nur Testumgebung): Bestellseite mit Stripe (eigene CSP), neue Abo-API-Pfade, Testwerkzeuge, Testanleitung
+TEST_ZUSATZ = """
+    # Bestellseite (Block C): Stripe Payment Element braucht js.stripe.com/api.stripe.com (eigenes Snippet, nur diese Seite)
+    location = /bestellen.html {
+        include snippets/investtimer-test-sicherheit-stripe.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+    location = /test-anleitung { return 302 /test-anleitung.html; }
+    # Abo-API der Bestellseite und Kuendigen im Konto (Login-Token wird in der API geprueft)
+    location ~ ^/api/(abo/code|abo/bestellung|abo/bestellung/abbrechen|abo/bestellung/abschliessen|abo/kuendigen)$ {
+        auth_basic off;
+        allow all;
+        include snippets/investtimer-test-sicherheit.conf;
+        limit_req zone=it_api burst=30 nodelay;
+        limit_req_status 429;
+        client_max_body_size 8k;
+        proxy_pass http://127.0.0.1:8101/v1/investtimer/$1;
+        proxy_set_header Host api.volafly.net;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 60s;
+        add_header Cache-Control "no-store" always;
+    }
+    # Testwerkzeuge (Test Clocks vorspulen dauert bis zu einige Minuten)
+    location = /api/test/werkzeug {
+        auth_basic off;
+        allow all;
+        include snippets/investtimer-test-sicherheit.conf;
+        limit_req zone=it_chat burst=10 nodelay;
+        limit_req_status 429;
+        client_max_body_size 4k;
+        proxy_pass http://127.0.0.1:8101/v1/investtimer/test/werkzeug;
+        proxy_set_header Host api.volafly.net;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 600s;
+        add_header Cache-Control "no-store" always;
+    }
+"""
+s = s.replace("    # Service Worker immer frisch\n", TEST_ZUSATZ + "\n    # Service Worker immer frisch\n", 1)
 # Service Worker: Browser prueft Updates ohne Zugangsdaten
 s = s.replace("    location = /sw.js {\n", "    location = /sw.js {\n        # ohne Basic-Auth (statisch, Browser prueft Updates ohne Zugangsdaten)\n        auth_basic off;\n        allow all;\n", 1)
 Path(sys.argv[1] if len(sys.argv) > 1 else "/etc/nginx/sites-available/investtimer-test").write_text(
     "# Erzeugt von deploy/testumgebung/nginx_test.py aus der Live-Konfiguration – nicht von Hand aendern\n" + s)
 snip = Path("/etc/nginx/snippets/investtimer-sicherheit.conf").read_text()
 Path("/etc/nginx/snippets/investtimer-test-sicherheit.conf").write_text(snip.rstrip() + '\nadd_header X-Robots-Tag "noindex, nofollow" always;\n')
+# Stripe-Variante (nur /bestellen.html): Skript, Rahmen und Verbindungen zu Stripe erlaubt
+import re as _re
+stripe_csp = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; style-src 'self' 'unsafe-inline'; "
+              "img-src 'self' data: https://*.stripe.com; font-src 'self'; frame-src https://js.stripe.com https://hooks.stripe.com; "
+              "connect-src 'self' https://api.stripe.com https://owcmsgroqhawcjlehcjk.supabase.co; base-uri 'none'; form-action 'self'; "
+              "frame-ancestors 'none'; object-src 'none'")
+snip_test = Path("/etc/nginx/snippets/investtimer-test-sicherheit.conf").read_text()
+neu_snip, n = _re.subn(r'add_header Content-Security-Policy "[^"]*" always;', 'add_header Content-Security-Policy "%s" always;' % stripe_csp, snip_test)
+assert n == 1, "CSP-Zeile im Snippet nicht gefunden"
+Path("/etc/nginx/snippets/investtimer-test-sicherheit-stripe.conf").write_text(neu_snip)
 print("ok")

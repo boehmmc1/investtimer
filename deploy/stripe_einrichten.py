@@ -96,19 +96,16 @@ def main():
     felder = {
         "business_profile[headline]": "InvestTimer Premium verwalten",
         "business_profile[privacy_policy_url]": SEITE + "/datenschutz.html",
-        "business_profile[terms_of_service_url]": SEITE + "/agb.html",
+        "business_profile[terms_of_service_url]": SEITE + "/abo-bedingungen.html",
         "default_return_url": SEITE + "/?konto=1",
         "features[customer_update][enabled]": "true", "features[customer_update][allowed_updates][]": ["email", "address"],
         "features[invoice_history][enabled]": "true",
         "features[payment_method_update][enabled]": "true",
-        "features[subscription_cancel][enabled]": "true", "features[subscription_cancel][mode]": "at_period_end",
-        "features[subscription_update][enabled]": "true",
-        "features[subscription_update][default_allowed_updates][]": ["price"],
-        "features[subscription_update][proration_behavior]": "create_prorations",
+        # Gesamtauftrag 02.12.2026 (E-05): Kuendigen und Tarifwechsel nicht im Portal, sondern nach den Laufzeitregeln
+        # (Konto "Abo kuendigen", /vertrag-kuendigen.html); das Portal dient nur Zahlungsmittel und Rechnungen.
+        "features[subscription_cancel][enabled]": "false",
+        "features[subscription_update][enabled]": "false",
     }
-    for i, (pid, tarif, *_r) in enumerate(TARIFE):
-        felder["features[subscription_update][products][%d][product]" % i] = pid
-        felder["features[subscription_update][products][%d][prices][]" % i] = [preise[tarif]]
     if portale:
         stripe("POST", "billing_portal/configurations/" + portale[0]["id"], felder)
     else:
