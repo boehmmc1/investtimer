@@ -167,6 +167,23 @@ def main():
                 break
             seite += 1
         print("automatische Testkonten geloescht:", weg)
+        # verwaiste Test Clocks (Konto geloescht, Stripe-Kunde blieb): loeschen, wenn kein Kunde der Uhr zu einem bestehenden Konto gehoert
+        uids, seite = set(), 1
+        while True:
+            c, d = http("GET", SB + "/auth/v1/admin/users?page=%d&per_page=200" % seite, kopf={"apikey": srk, "Authorization": "Bearer " + srk})
+            uids |= {u["id"] for u in d.get("users", [])}
+            if len(d.get("users", [])) < 200:
+                break
+            seite += 1
+        uhren = 0
+        for uhr in stripe("GET", "test_helpers/test_clocks", {"limit": 100}).get("data", []):
+            if time.time() - uhr.get("created", 0) < 3600:
+                continue  # laufende Tests nicht stoeren
+            kunden = stripe("GET", "customers", {"test_clock": uhr["id"], "limit": 10}).get("data", [])
+            if not any((k.get("metadata") or {}).get("app_user_id") in uids for k in kunden):
+                stripe("DELETE", "test_helpers/test_clocks/" + uhr["id"])
+                uhren += 1
+        print("verwaiste Testuhren geloescht:", uhren)
         return
     for n in namen:
         email, plan = KONTEN[n]

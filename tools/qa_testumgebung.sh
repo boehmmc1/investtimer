@@ -39,5 +39,6 @@ if ! [ -s "$QA_AUSGABE/ergebnisse.jsonl" ] || grep -q '"ok": false' "$QA_AUSGABE
   [ -s "$QA_AUSGABE/ergebnisse.jsonl" ] || echo '{"zeit":"","bereich":"1 Funktion","name":"Pruefung Testumgebung gelaufen","ok":false,"schwere":"hoch","nachweis":"tools/qa_testumgebung.sh","info":"keine Ergebnisse"}' > "$QA_AUSGABE/ergebnisse.jsonl"
   $PY tests/qa/bericht.py "$QA_AUSGABE" --mail
 fi
+timeout 900 python3 tools/testkonten.py aufraeumen > "$QA_AUSGABE/aufraeumen.log" 2>&1  # liegengebliebene Testkonten/Testuhren
 find /var/lib/investtimer/qa-test -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} + 2>/dev/null
 exit 0
