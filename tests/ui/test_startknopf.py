@@ -3,6 +3,8 @@ Klickflaeche >= 44 px, kein Unterstrich. Aus jedem Reiter (Aufbau, Verlauf, KI) 
 "Marktstress" aktiv, ohne Neuladen; Zurueck fuehrt in die vorige Ansicht. Offene Blaetter/Dialoge/Menues zu; Alarm-Blatt mit ungespeicherter
 Aenderung: Rueckfrage "Aenderungen verwerfen?". Gescrollt: nach oben. Oben: Wert neu laden (stress.json, no-store) mit Lade-Hinweis an der Pille
 bzw. ausgeloggt an der Hinweiszeile, danach "Aktualisiert"; Sperre 10 s. KI-Unterhaltung bleibt erhalten. Keine Konsolenfehler.
+Auftrag 02.12.2026 (5): Tippen auf den bereits aktiven Reiter "Marktstress" wie das Logo (nach oben, oben neu laden, Sperre 10 s);
+Tippen auf einen anderen bereits aktiven Reiter (Aufbau, Verlauf, KI) scrollt dessen Inhalt nach oben, ohne Verlaufseintrag.
 Geraete: Android Chrome (Pixel 7), iPhone Safari (WebKit iPhone 13), installierte Web-App (iPhone, standalone), Desktop 1280; ein- und ausgeloggt."""
 import asyncio, sys, os
 from pathlib import Path
@@ -30,6 +32,15 @@ async def logo_tippen(pg):
 async def zum_reiter(pg, ziel):
     await pg.evaluate("z=>{const a=[...document.querySelectorAll('.it-leiste a[data-ziel],.it-tabs a[data-ziel]')].find(a=>a.offsetParent&&a.dataset.ziel===z);a.click()}", ziel)
     await pg.wait_for_timeout(500)
+
+async def reiter_tippen(pg, ziel):
+    """Echtes Tippen auf den sichtbaren Reiter (unten auf dem Handy, oben auf dem Desktop)"""
+    r = await pg.evaluate("z=>{const a=[...document.querySelectorAll('.it-leiste a[data-ziel],.it-tabs a[data-ziel]')].find(a=>a.offsetParent&&a.dataset.ziel===z);const r=a.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.top>=0&&r.bottom<=innerHeight]}", ziel)
+    await pg.mouse.click(r[0], r[1]); await pg.wait_for_timeout(900)
+    return r[2]
+
+RUNTER = """z=>{scrollTo(0,400);const a=[...document.querySelectorAll('.it-leiste a[data-ziel],.it-tabs a[data-ziel]')].find(a=>a.offsetParent&&a.dataset.ziel===z),r=a.getBoundingClientRect();
+ if(r.top<0||r.bottom>innerHeight)scrollTo(0,Math.max(5,Math.floor(scrollY+r.top)-1));return Math.round(scrollY)}"""
 
 async def lauf(p, name, engine, geraet, w, ein, installiert=False):
     b = await (p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']) if engine == 'chromium' else p.webkit.launch())
@@ -159,6 +170,29 @@ async def lauf(p, name, engine, geraet, w, ein, installiert=False):
     pruefe(len(abrufe) == n1 + 1, f'{tag}: nach 10 s wieder Neuladen ({len(abrufe) - n1})')
     z = await pg.evaluate(ZUSTAND)
     pruefe(z['marke'], f'{tag}: Seite wurde nie neu geladen')
+
+    # 10. Tippen auf den bereits aktiven Reiter (Kopfzeile scrollt mit: auf dem Desktop nur so weit, wie der Reiter oben noch sichtbar ist)
+    for r in ('aufbau', 'verlauf', 'ki'):
+        await zum_reiter(pg, r); await pg.wait_for_timeout(300)
+        y0 = await pg.evaluate(RUNTER, r); await pg.wait_for_timeout(250)
+        hl = await pg.evaluate("history.length")
+        sichtbar = await reiter_tippen(pg, r); await pg.wait_for_timeout(300)
+        z = await pg.evaluate(ZUSTAND); hl2 = await pg.evaluate("history.length")
+        pruefe(y0 > 4 and sichtbar and z['y'] == 0 and z['ansicht'] == r and hl2 == hl and z['marke'], f'{tag}: aktiver Reiter {r} -> Inhalt nach oben (von {y0}), kein Verlaufseintrag {z}')
+    await zum_reiter(pg, 'stress'); await pg.wait_for_timeout(300)
+    y0 = await pg.evaluate(RUNTER, 'stress'); await pg.wait_for_timeout(250)
+    n0 = len(abrufe); hl = await pg.evaluate("history.length")
+    await reiter_tippen(pg, 'stress'); await pg.wait_for_timeout(300)
+    z = await pg.evaluate(ZUSTAND)
+    pruefe(y0 > 4 and z['y'] == 0 and z['ansicht'] == 'stress' and len(abrufe) == n0 and await pg.evaluate("history.length") == hl, f'{tag}: aktiver Reiter Marktstress gescrollt -> nach oben, kein Neuladen (von {y0}) {z["y"]}')
+    await pg.wait_for_timeout(10500)
+    n0 = len(abrufe)
+    await reiter_tippen(pg, 'stress')
+    await pg.wait_for_timeout(700)
+    pruefe(len(abrufe) == n0 + 1, f'{tag}: aktiver Reiter Marktstress oben -> Wert neu geladen ({len(abrufe) - n0} Abruf)')
+    await reiter_tippen(pg, 'stress'); await logo_tippen(pg)
+    pruefe(len(abrufe) == n0 + 1, f'{tag}: Reiter/Logo innerhalb 10 s laden nicht erneut ({len(abrufe) - n0})')
+    pruefe((await pg.evaluate(ZUSTAND))['marke'], f'{tag}: Seite wurde nie neu geladen (Reiter)')
 
     # 9. Englisch
     await pg.evaluate("()=>{const h=document.querySelector('#header-language');if(h){h.value='en';h.dispatchEvent(new Event('change',{bubbles:true}))}}"); await pg.wait_for_timeout(300)
