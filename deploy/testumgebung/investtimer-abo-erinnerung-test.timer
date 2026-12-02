@@ -1,0 +1,9 @@
+[Unit]
+Description=InvestTimer Testumgebung: Abo-Erinnerungen stuendlich
+
+[Timer]
+OnCalendar=*-*-* *:12:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
