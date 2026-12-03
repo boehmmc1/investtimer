@@ -3,12 +3,15 @@
 # test.investtimer.net, Kontoloeschung -> alter Token 401, nginx /api/ ohne Basic-Auth). Mail an info@ nur bei Befunden.
 # Laeuft ueber investtimer-qa-test.timer (taeglich 04:40 UTC, aus dem Checkout der Testumgebung) und in tools/qa_gesamt.sh.
 set -u
+# Zeitgrenzen je Schritt nach E-21 (ca. 3x uebliche Dauer, Messung 03.12.2026): Unit 300 s, Testumgebung 300 s (20 s), Abo-Integration 720 s (4 Min.),
+# Partner 300 s (40 s), kostenlos 300 s (30 s), E2E 1800 s (ca. 21 Min. inkl. Warten auf das Scraper-freie Fenster); gesamt 60 Min. (zeitgrenze.py im Timer).
 cd "$(dirname "$0")/.."
 export QA_AUSGABE=/var/lib/investtimer/qa-test/$(date +%Y-%m-%d)
 mkdir -p "$QA_AUSGABE"; chmod 700 "$QA_AUSGABE"; rm -f "$QA_AUSGABE/ergebnisse.jsonl"
 PY=/opt/investtimer-qa/venv/bin/python
 export QA_BETREFF_PRAEFIX="TEST Testumgebung – "
-timeout 900 $PY -W ignore tests/qa/testumgebung.py > "$QA_AUSGABE/lauf.log" 2>&1 || echo "testumgebung abgebrochen" >> "$QA_AUSGABE/lauf.log"
+export QA_BLOECKE_WOECHENTLICH="2,3,4,5,6"  # naechtlich nur Block 1; 2-6 laufen in der woechentlichen Gesamtpruefung (Bericht: "geplant fuer <Datum>")
+timeout 300 $PY -W ignore tests/qa/testumgebung.py > "$QA_AUSGABE/lauf.log" 2>&1 || echo "testumgebung abgebrochen" >> "$QA_AUSGABE/lauf.log"
 # Gesamtauftrag 02.12.2026 (Block I): Abo-Strecke naechtlich - Unit-Tests, Integration (Stripe-Testmodus, Mail-Zustellung), Ende-zu-Ende im Browser
 # Ergebnis je Skript als Eintrag in ergebnisse.jsonl (FEHL/BLOCK-Zeilen einzeln), damit bericht.py bei Befunden mailt.
 eintragen() {  # $1 Name, $2 Logdatei, $3 Exitcode
@@ -27,11 +30,11 @@ EOP
 }
 timeout 300 python3 -m unittest tests/test_abo.py tests/test_konto.py tests/test_vertrag.py > "$QA_AUSGABE/unit.log" 2>&1; c=$?
 grep -q "^OK" "$QA_AUSGABE/unit.log" || echo "FEHL Unit-Tests" >> "$QA_AUSGABE/unit.log"; eintragen "Unit-Tests Abo" "$QA_AUSGABE/unit.log" $c
-timeout 3600 python3 tests/qa/abo_integration.py > "$QA_AUSGABE/abo_integration.log" 2>&1; eintragen "Integration Abo (Stripe-Test, Resend)" "$QA_AUSGABE/abo_integration.log" $?
-timeout 1800 python3 tests/qa/partner_integration.py > "$QA_AUSGABE/partner_integration.log" 2>&1; eintragen "Integration Partner (Test Clocks, Bericht)" "$QA_AUSGABE/partner_integration.log" $?
-timeout 900 python3 tests/qa/kostenlos_integration.py > "$QA_AUSGABE/kostenlos_integration.log" 2>&1; eintragen "Integration kostenloses Konto" "$QA_AUSGABE/kostenlos_integration.log" $?
+timeout 720 python3 tests/qa/abo_integration.py > "$QA_AUSGABE/abo_integration.log" 2>&1; eintragen "Integration Abo (Stripe-Test, Resend)" "$QA_AUSGABE/abo_integration.log" $?
+timeout 300 python3 tests/qa/partner_integration.py > "$QA_AUSGABE/partner_integration.log" 2>&1; eintragen "Integration Partner (Test Clocks, Bericht)" "$QA_AUSGABE/partner_integration.log" $?
+timeout 300 python3 tests/qa/kostenlos_integration.py > "$QA_AUSGABE/kostenlos_integration.log" 2>&1; eintragen "Integration kostenloses Konto" "$QA_AUSGABE/kostenlos_integration.log" $?
 if [ "$(free -m | awk '/^Mem:/{print $7}')" -ge 1200 ]; then
-  timeout 3600 $PY tests/ui/e2e_abo.py > "$QA_AUSGABE/e2e_abo.log" 2>&1; eintragen "Ende-zu-Ende Abo (Browser)" "$QA_AUSGABE/e2e_abo.log" $?
+  timeout 1800 $PY tests/ui/e2e_abo.py > "$QA_AUSGABE/e2e_abo.log" 2>&1; eintragen "Ende-zu-Ende Abo (Browser)" "$QA_AUSGABE/e2e_abo.log" $?
 else
   echo "BLOCK zu wenig Speicher fuer Browser-Tests" > "$QA_AUSGABE/e2e_abo.log"; eintragen "Ende-zu-Ende Abo (Browser)" "$QA_AUSGABE/e2e_abo.log" 1
 fi
