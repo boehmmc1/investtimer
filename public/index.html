@@ -2370,7 +2370,7 @@ function karteZeichnen(){
  /* ohne Wert (Sitzung laedt noch): gleiche Hoehe mit Platzhaltern, unsichtbar ueber body.wert-laedt -> kein Layoutsprung */
  const v=stand(),w=v.rounded??'–';
  const aus=verzoegert(),hat=v.rounded==null||KEYS.some(k=>teil(k)!=null);
- karte.setAttribute('aria-label',(aus?at('karteKopfAus'):at('karteKopf')).replace('{w}',w)+' – '+at('details'));
+ karte.removeAttribute('aria-label');  /* Name = sichtbarer Inhalt (axe label-content-name-mismatch, QA 03.12.2026) */
  karte.innerHTML='<span class="aufbau-karte-kopf"><span class="aufbau-label">'+esc((aus?at('karteKopfAus'):at('karteKopf')).replace('{w}',w))+'</span><span class="aufbau-details">'+esc(at('details'))+PFEIL+'</span></span>'
   +(hat?KEYS.map(k=>{const x=teil(k);return '<span class="aufbau-zeile"><span class="aufbau-name">'+esc(at(k))+'</span><span class="aufbau-wert">'+(x??'–')+'</span>'+balken(x,4)+'</span>'}).join('')
    :'<span class="aufbau-ohne">'+esc(at('ohneTeil'))+'</span>')
@@ -3153,7 +3153,7 @@ const KA={de:{
 }};
 const ka=k=>(KA[document.documentElement.lang==='en'?'en':'de'][k])||k;
 const angemeldet=()=>!!(IT.member&&(IT.session||(IT.emailVonSitzung&&IT.emailVonSitzung())));
-const VERSION={"v": "2026.12.03-1709", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
+const VERSION={"v": "2026.12.03-2045", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
 const zustand={nutzer:null,alarme:null,konto:null,meldung:'',meldungOk:false,laedt:false};
 const sicht=document.createElement('section');sicht.id='konto-ansicht';sicht.className='konto-ansicht';sicht.hidden=true;sicht.setAttribute('aria-labelledby','konto-ansicht-titel');
 ($('#ki-ansicht')||$('.app-header'))?.after(sicht);
