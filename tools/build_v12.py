@@ -225,6 +225,9 @@ KONTO_CSS = """
 .it-tabs a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;font-size:13px;color:var(--sub);text-decoration:none;border-bottom:2px solid transparent}
 .it-tabs a:hover{color:var(--text)}.it-tabs a[aria-current=page]{color:var(--text);border-bottom-color:var(--accent)}
 .it-tabs a:focus-visible,.it-leiste a:focus-visible,.it-leiste button:focus-visible{outline:2px solid #698dbc;outline-offset:-2px}
+/* Platz der Bildlaufleiste von Anfang an reservieren: sonst rueckt die Seite 7 px, sobald sie laenger als das Fenster wird,
+   und Chrome wertet das Wachsen als Layoutsprung (Lighthouse Desktop CLS 0,53, QA 03.12.2026 abends) */
+html{scrollbar-gutter:stable}
 .it-leiste{display:none}
 @media(max-width:759px){
  .it-tabs{display:none}
