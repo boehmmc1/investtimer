@@ -197,7 +197,7 @@ async def ablauf_n(b, tag):
         t_k = time.time()
         await pg.click("#abo-kuendigen")
         await pg.click("#abo-kuendigen-ja")
-        await pg.wait_for_selector("#konto-dialog .ok[role=status]", timeout=60000)
+        await pg.wait_for_function("()=>/Gekündigt/.test(document.querySelector('#konto-dialog')?.innerText||'')", timeout=60000)  # nicht .ok: auch #tw-meldung
         pruefe("Gekündigt. Dein Abo endet am" in await pg.inner_text("#konto-dialog"), f"{tag}: Kuendigung im Konto mit Wirkungsdatum")
         mail(k, "Kündigungsbestätigung", t_k, tag)
         # Zuruecksetzen, neues Abo, Widerruf ohne Login
@@ -268,7 +268,7 @@ async def ablauf_j(b, tag):
         t_k = time.time()
         await pg.click("#abo-kuendigen")
         await pg.click("#abo-kuendigen-ja")
-        await pg.wait_for_selector("#konto-dialog .ok[role=status]", timeout=60000)
+        await pg.wait_for_function("()=>/Gekündigt/.test(document.querySelector('#konto-dialog')?.innerText||'')", timeout=60000)  # nicht .ok: auch #tw-meldung
         txt = await pg.inner_text("#konto-dialog")
         pruefe("Gekündigt" in txt, f"{tag}: Jahresabo gekuendigt", txt[:200])
         mail(k, "Kündigungsbestätigung", t_k, tag)

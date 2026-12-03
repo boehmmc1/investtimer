@@ -237,7 +237,7 @@ async def vollstaendig(pg, tag, k):
     t_k = time.time()
     await pg.click("#abo-kuendigen")
     await pg.click("#abo-kuendigen-ja")
-    await pg.wait_for_selector("#konto-dialog .ok[role=status]", timeout=60000)
+    await pg.wait_for_function("()=>/Gekündigt. Dein Abo endet am/.test(document.querySelector('#konto-dialog')?.innerText||'')", timeout=60000)
     pruefe("Gekündigt. Dein Abo endet am" in await pg.inner_text("#konto-dialog"), f"{tag}: Kuendigung im Konto mit Datum")
     ok, ev = ai.zugestellt(k["email"], "Kündigungsbestätigung", t_k)
     pruefe(ok, f"{tag}: Kuendigungsmail zugestellt", ev)
