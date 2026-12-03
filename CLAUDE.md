@@ -39,6 +39,8 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
 - Lange Läufe immer über den Wächter starten: `python3 deploy/zeitgrenze.py --name "<Schritt>" --umgebung test|live --max <s> [--log DATEI] [--bild ORDNER] -- <befehl>`
   (E2E: `--max 1800 --bild /var/lib/investtimer/abbruch/bilder`). Bricht nur die eigene Prozessgruppe ab, sichert die letzten Logzeilen,
   schickt „[ABBRUCH] P1 live: …“ / „[ABBRUCH] P2 test: …“ an info@ (gleicher Schritt max. 1 Mail/Stunde, Rest gebündelt, stündlich nachgeschickt).
+- Testmails auf test gehen in die Mail-Senke (`/var/lib/investtimer-test/mailsenke`), echte Mails nur mit `tools/mail_echt.py freigeben` (ein Echtlauf je UTC-Tag, E-24).
+- Schwere Testläufe nur 21:00–06:00 UTC, Testprozesse nachrangig (E-25).
 - Der Wächter beendet den ganzen Prozessbaum (auch Kinder mit eigener Sitzung); `testlauf.chrome_aufraeumen()` nur verwaiste Test-Chromes (E-23).
 - Eigene Warteschleifen: immer `timeout` davor, nie `while pgrep -f "<muster>"` (findet die eigene Shell-Zeile, die genau das Muster enthält,
   und wartet ewig). Stattdessen PID merken und `timeout 1800 tail --pid=<PID> -f /dev/null` oder auf eine Ergebnisdatei warten.

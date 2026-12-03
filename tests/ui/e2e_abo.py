@@ -7,7 +7,9 @@ Einmal (390x844) die ganze Strecke: registrieren per Code auf der Bestellseite, 
 Erinnerungsmail, Testphase per Test Clock beenden, erste Abbuchung, Kuendigung im Konto, Widerruf (neues Abo), Konto loeschen.
 Anmelden: bestehendes Konto per Passwort. Testkonten (delivered+...@resend.dev) werden am Ende geloescht.
 Ohne oeffentlichen Stripe-Schluessel (/root/.investtimer/stripe-test-pk) sind Zahlfeld-Schritte BLOCKIERT (nicht gruen).
-Aufruf: /opt/investtimer-qa/venv/bin/python tests/ui/e2e_abo.py [--nur 390]"""
+Aufruf: /opt/investtimer-qa/venv/bin/python tests/ui/e2e_abo.py [--nur 390] [--echt-mail]
+--echt-mail: markierter Echtlauf (E-24), gibt fuer die Dauer des Laufs echte Mails frei (tools/mail_echt.py, einmal je UTC-Tag);
+ohne: alle Mails in die Senke, Pruefung dort."""
 import asyncio
 import json
 import os
@@ -55,6 +57,21 @@ def otp(email):
     url, _ = auth_url()
     c, d, _ = http("POST", url + "/auth/v1/admin/generate_link", {"type": "magiclink", "email": email}, _admin_kopf())
     return (d.get("email_otp") or (d.get("properties") or {}).get("email_otp")) if c == 200 else None
+
+
+async def code_ohne_mail(pg, email):
+    """Mail-Senke (E-24): ohne Tagesfreigabe schickt die Registrierung keine echte Anmeldecode-Mail. Supabase (mit live geteilt)
+    verschickt Codes selbst ueber Resend; daher legt der Test das Konto per Admin-API an und beantwortet die Code-Anforderung der
+    Seite lokal. Der Code kommt wie bisher ueber die Admin-API (otp). Rueckgabe True = echte Code-Mail (markierter Echtlauf)."""
+    if ai.mail_echt():
+        return True
+    url, _ = auth_url()
+    http("POST", url + "/auth/v1/admin/users", {"email": email, "email_confirm": True}, _admin_kopf())
+
+    async def antwort(route):
+        await route.fulfill(status=200, content_type="application/json", body="{}")
+    await pg.route("**/auth/v1/otp*", antwort)
+    return False
 
 
 async def seite(b, w, h):
@@ -166,6 +183,7 @@ async def lauf_groesse(p, w, h, name, voll):
         await pg.wait_for_url("**/bestellen.html**")
         await pg.wait_for_selector("#schritt-konto:not([hidden])")
         await pg.fill("#mail", email)
+        await code_ohne_mail(pg, email)
         await pg.click("#form-mail button[type=submit]")
         await pg.wait_for_selector("#form-code:not([hidden])", timeout=20000)
         await pg.fill("#otp", otp(email) or "")
@@ -285,17 +303,31 @@ def aufraeumen():
 
 
 async def main():
+    testlauf.nur_nachts("E2E Abo")
     testlauf.exklusiv() if hasattr(testlauf, "exklusiv") else None
     testlauf.warten_auf_ruhe(20)  # nie gleichzeitig mit dem Scraper (:00/:30)
     db = sqlite3.connect(ai.DB)
     db.execute("INSERT OR REPLACE INTO partner VALUES ('ALT-QA','QA abgelaufen',NULL,1,1000,NULL,?)", (int(time.time() * 1000),))
     db.commit(); db.close()
     nur = sys.argv[sys.argv.index("--nur") + 1] if "--nur" in sys.argv else None
-    async with async_playwright() as p:
-        for w, h, name in GROESSEN:
-            if nur and str(w) != nur:
-                continue
-            await lauf_groesse(p, w, h, name, voll=(w == 390))
+    werkzeug = str(Path(__file__).resolve().parent.parent.parent / "tools" / "mail_echt.py")
+    if "--echt-mail" in sys.argv:
+        import subprocess
+        r = subprocess.run([sys.executable, werkzeug, "freigeben", "--lauf", "E2E Abo" + (" " + nur if nur else ""), "--minuten", "45"],
+                           capture_output=True, text=True, timeout=30)
+        print("Echtlauf:", r.stdout.strip(), flush=True)
+        pruefe(r.returncode == 0, "Echtlauf freigegeben (einmal je UTC-Tag)", r.stdout.strip())
+    print("Mails:", "echt ueber Resend (markierter Echtlauf)" if ai.mail_echt() else "Mail-Senke, kein Resend", flush=True)
+    try:
+        async with async_playwright() as p:
+            for w, h, name in GROESSEN:
+                if nur and str(w) != nur:
+                    continue
+                await lauf_groesse(p, w, h, name, voll=(w == 390))
+    finally:
+        if "--echt-mail" in sys.argv:
+            import subprocess
+            subprocess.run([sys.executable, werkzeug, "sperren"], capture_output=True, timeout=30)
 
 
 if __name__ == "__main__":

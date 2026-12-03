@@ -77,12 +77,36 @@ def bestellen(k, tarif, code="", karte="pm_card_visa"):
     return c, d, a
 
 
+SENKE = Path(os.environ.get("IT_MAIL_SENKE", "/var/lib/investtimer-test/mailsenke"))
+ECHT_DATEI = Path(os.environ.get("IT_MAIL_ECHT_DATEI", "/var/lib/investtimer-test/mail-echt.json"))
+
+
+def mail_echt():
+    """True, solange die Tagesfreigabe fuer echte Testmails gilt (tools/mail_echt.py); sonst gehen Testmails in die Senke."""
+    try:
+        e = json.loads(ECHT_DATEI.read_text())
+    except (OSError, ValueError):
+        return False
+    return e.get("tag") == time.strftime("%Y-%m-%d", time.gmtime()) and time.time() < float(e.get("bis") or 0)
+
+
+def senke_mail(email, betreff_teil, nach=0):
+    """Volle Mail aus der Senke (dict mit an, betreff, text, html) oder None."""
+    for mid, betreff in reversed(mail_ids(email, nach)):
+        if mid.startswith("senke-") and betreff_teil in betreff:
+            try:
+                return json.loads((SENKE / (mid + ".json")).read_text())
+            except (OSError, ValueError):
+                return None
+    return None
+
+
 def mail_ids(email, nach=0):
     """Resend-IDs der an 'email' gesendeten Testmails (Mailfilter-Protokoll) ab Zeitpunkt nach."""
     ids = []
     try:
         for z in open(MAILLOG, encoding="utf-8"):
-            if " resend an=" in z and email in z and "id=" in z:
+            if (" resend an=" in z or " senke an=" in z) and email in z and "id=" in z:
                 t = time.mktime(time.strptime(z[:19], "%Y-%m-%d %H:%M:%S"))
                 if t >= nach - 2:
                     ids.append((z.split("id=")[1].split()[0], z.split("betreff=")[1].strip()))
@@ -97,6 +121,12 @@ def zugestellt(email, betreff_teil, nach, warten=90):
     letzter = None
     while time.time() < ende:
         for mid, betreff in mail_ids(email, nach):
+            if betreff_teil in betreff and mid.startswith("senke-"):
+                # Mail-Senke (E-24): vollstaendige Mail liegt lokal, Resend wird nicht belastet
+                if (SENKE / (mid + ".json")).exists():
+                    return True, "senke"
+                letzter = "senke: Datei fehlt"
+                continue
             if betreff_teil in betreff:
                 req = urllib.request.Request("https://api.resend.com/emails/" + mid, headers={"Authorization": "Bearer " + RESEND, "User-Agent": "investtimer-qa"})
                 try:

@@ -115,6 +115,8 @@ def keine_mail(k, betreff, nach, tag):
 
 
 def kontingent_pruefen(tag):
+    if not ai.mail_echt():
+        return True  # Mail-Senke (E-24): Resend wird nicht belastet
     n = resend_heute()
     print(f"     Resend heute: {n} Mails (Grenze fuer diesen Lauf {GRENZE})", flush=True)
     if n >= GRENZE:
@@ -129,10 +131,14 @@ async def registrieren(pg, email, tag, tarif="monatlich"):
     await pg.goto(TEST + "/bestellen.html?tarif=" + tarif, wait_until="networkidle")
     await pg.wait_for_selector("#schritt-konto:not([hidden])")
     await pg.fill("#mail", email)
+    echt = await e.code_ohne_mail(pg, email)
     await pg.click("#form-mail button[type=submit]")
     await pg.wait_for_selector("#form-code:not([hidden])", timeout=20000)
-    ok, ev = code_mail_zugestellt(email, t0)
-    pruefe(ok, f"{tag}: Anmeldecode-Mail an {email} zugestellt", ev)
+    if echt:
+        ok, ev = code_mail_zugestellt(email, t0)
+        pruefe(ok, f"{tag}: Anmeldecode-Mail an {email} zugestellt", ev)
+    else:
+        print(f"     {tag}: Anmeldecode-Mail nur im markierten Echtlauf (Mail-Senke, E-24)", flush=True)
     await pg.fill("#otp", e.otp(email) or "")
     await pg.click("#form-code button[type=submit]")
     await pg.wait_for_selector("#schritt-bestellen:not([hidden])", timeout=30000)
@@ -342,6 +348,7 @@ def aufraeumen(k):
 
 
 async def main():
+    testlauf.nur_nachts("Abhakliste")
     testlauf.exklusiv() if hasattr(testlauf, "exklusiv") else None
     async with async_playwright() as p:
         for a in ABLAEUFE:

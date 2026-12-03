@@ -7,6 +7,12 @@
 # Ergebnisse: /var/lib/investtimer/qa/<datum>/ (ergebnisse.jsonl, kurzbericht.md, Lighthouse/axe/KI-Stichproben).
 # Nur Testkonten (werden geloescht), nichts wird dauerhaft veraendert. Werkzeuge: /opt/investtimer-qa (venv, node_modules).
 set -u
+# Nachtrag 03.12.2026 abends: live hat Vorrang - niedrige Prioritaet, schwere Laeufe nur nachts (21-06 UTC), IT_TAGSUEBER=1 erzwingt
+renice -n 10 -p $$ >/dev/null 2>&1; ionice -c2 -n7 -p $$ >/dev/null 2>&1
+H=$(date -u +%-H)
+if [ "$H" -ge 6 ] && [ "$H" -lt 21 ] && [ "${IT_TAGSUEBER:-0}" != "1" ]; then
+  echo "schwerer Testlauf nur nachts (21:00-06:00 UTC), jetzt ${H} Uhr UTC - verschoben (IT_TAGSUEBER=1 erzwingt)"; exit 3
+fi
 cd "$(dirname "$0")/.."
 export QA_AUSGABE=${QA_AUSGABE:-/var/lib/investtimer/qa/$(date +%Y-%m-%d)}
 mkdir -p "$QA_AUSGABE"; chmod 700 "$QA_AUSGABE"; rm -f "$QA_AUSGABE/ergebnisse.jsonl"

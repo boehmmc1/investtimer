@@ -70,6 +70,24 @@ def _sql(q):
     return d[0] if c in (200, 201) and d else None
 
 
+def ist_testmail(m):
+    """Mail aus Testumgebung/Testlaeufen: Absender test@, Betreff [TEST]/TEST, Abbruch P2 test, Empfaenger *@resend.dev
+    oder Muster aus IT_TEST_EMPFAENGER (ohne info@)."""
+    import fnmatch
+    von, betreff = (m.get("from") or "").lower(), m.get("subject") or ""
+    if "test@investtimer.net" in von or betreff.startswith(("[TEST]", "TEST ", "[ABBRUCH] P2 test")) or "Testumgebung" in betreff[:40]:
+        return True
+    muster = [x.strip().lower() for x in (env_wert("IT_TEST_EMPFAENGER") or "").split(",") if x.strip() and x.strip().lower() != "info@investtimer.net"]
+    return any(str(a).lower().endswith("@resend.dev") or any(fnmatch.fnmatchcase(str(a).lower(), x) for x in muster) for a in (m.get("to") or []))
+
+
+def senke_heute(jetzt=None):
+    """Mails der Testumgebung in der lokalen Mail-Senke heute (UTC), belasten Resend nicht."""
+    tag = (jetzt or datetime.now(timezone.utc)).strftime("%Y%m%d")
+    d = Path(os.environ.get("IT_MAIL_SENKE", "/var/lib/investtimer-test/mailsenke"))
+    return sum(1 for _ in d.glob("senke-%s*.json" % tag)) if d.exists() else 0
+
+
 def resend_zaehlen(jetzt=None, seiten=60):
     """Zaehlt Mails bei Resend (alle Absender, auch Supabase-SMTP): heute (UTC), im Monat, Auth-Mails letzte Stunde und
     hoechster Stundenwert der letzten 24 h. Liste ist absteigend sortiert; Abbruch am Monatsanfang."""
@@ -78,7 +96,7 @@ def resend_zaehlen(jetzt=None, seiten=60):
     monat0 = tag0.replace(day=1)
     grenze = min(monat0, jetzt - timedelta(hours=24))
     key = Path(RESEND_KEY).read_text().strip()
-    erg = {"tag": 0, "monat": 0, "authStunde": 0, "authStundeMax24h": 0, "vollstaendig": True}
+    erg = {"tag": 0, "monat": 0, "authStunde": 0, "authStundeMax24h": 0, "vollstaendig": True, "testTag": 0, "testMonat": 0}
     stunden = {}
     nach, n = None, 0
     while True:
@@ -101,6 +119,9 @@ def resend_zaehlen(jetzt=None, seiten=60):
                 erg["monat"] += 1
             if t >= tag0:
                 erg["tag"] += 1
+            if ist_testmail(m):  # E-24: Testmails getrennt zaehlen
+                erg["testMonat"] += t >= monat0
+                erg["testTag"] += t >= tag0
             if AUTH_ABSENDER in (m.get("from") or "") and t >= jetzt - timedelta(hours=24):
                 h = t.strftime("%Y-%m-%dT%H")
                 stunden[h] = stunden.get(h, 0) + 1
@@ -189,6 +210,8 @@ def werte_bilden(m, tarife):
     zeilen = [
         ("Resend Mails heute", "resend_tag", (m.get("resend") or {}).get("tag"), g["resend_tag"], "tag"),
         ("Resend Mails im Monat", "resend_monat", (m.get("resend") or {}).get("monat"), g["resend_monat"], "monat"),
+        ("davon Testmails heute (Testumgebung, Testlaeufe)", "resend_test_tag", (m.get("resend") or {}).get("testTag"), None, "tag"),
+        ("Test-Mail-Senke heute (ohne Resend)", "senke_tag", m.get("senkeTag"), None, "tag"),
         ("Supabase aktive Nutzer (Monat)", "supabase_mau", (m.get("supabase") or {}).get("mau"), g["supabase_mau"], "monat"),
         ("Supabase Datenbank (MB)", "supabase_db", (m.get("supabase") or {}).get("dbMb"), g["supabase_db_mb"], "tag"),
         ("Supabase Auth-Mails je Stunde (Höchstwert 24 h)", "auth_stunde", (m.get("resend") or {}).get("authStundeMax24h"),
@@ -321,6 +344,7 @@ def main(trocken=False):
     m = {"zeit": jetzt.isoformat(timespec="seconds")}
     try:
         m["resend"] = resend_zaehlen(jetzt)
+        m["senkeTag"] = senke_heute(jetzt)
         import investtimer_mailversand as mv
         k = mv.kontingent()
         # Resend zaehlt das Monatskontingent nach Abrechnungszeitraum (Header), die Liste nach Kalendermonat: der hoehere Wert gilt.

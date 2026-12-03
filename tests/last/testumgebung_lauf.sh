@@ -9,6 +9,12 @@
 # (nachgebaute KI/Mail, eigene ki.db), KI-Kontingente in /root/investtimer-test-api/.env hoch (Sicherung im Ergebnisordner).
 # Aufruf: tests/last/testumgebung_lauf.sh <name> [--sofort]   Ergebnis: /var/lib/investtimer/last/test-<name>/
 set -u
+# Nachtrag 03.12.2026 abends: live hat Vorrang - niedrige Prioritaet, schwere Laeufe nur nachts (21-06 UTC), IT_TAGSUEBER=1 erzwingt
+renice -n 10 -p $$ >/dev/null 2>&1; ionice -c2 -n7 -p $$ >/dev/null 2>&1
+H=$(date -u +%-H)
+if [ "$H" -ge 6 ] && [ "$H" -lt 21 ] && [ "${IT_TAGSUEBER:-0}" != "1" ]; then
+  echo "schwerer Testlauf nur nachts (21:00-06:00 UTC), jetzt ${H} Uhr UTC - verschoben (IT_TAGSUEBER=1 erzwingt)"; exit 3
+fi
 NAME=${1:-lauf}; D=/var/lib/investtimer/last/test-$NAME; mkdir -p "$D"; cd "$(dirname "$0")"; HIER=$(pwd)
 K6=/opt/investtimer-qa/k6; PORT=12199; ENVD=/root/investtimer-test-api/.env
 DROPD=/etc/systemd/system/investtimer-test-api.service.d; DROP=$DROPD/lasttest.conf

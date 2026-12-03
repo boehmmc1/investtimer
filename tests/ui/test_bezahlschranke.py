@@ -50,7 +50,11 @@ async def lauf(p, engine, geraet, w, sp):
             if SHOT and engine == 'chromium' and sp == 'de': await pg.screenshot(path=str(SHOT / f'schranke_paywall_{w}.png'))
             await schliessen(pg)
             await pg.click('#alarm-karte [data-alarm]'); await pg.wait_for_timeout(700)
-            pruefe((await pg.evaluate(ZUSTAND))['paywall'], f'{t}: "Alarm setzen" fuehrt zur Abo-Ansicht')
+            if await pg.evaluate("!!(window.InvestTimer&&window.InvestTimer.kostenlosAn)"):
+                # kostenloses Konto (IT_KOSTENLOS, Block H): ein Alarm ist frei, "Alarm setzen" oeffnet den Alarm statt der Abo-Ansicht
+                pruefe(not (await pg.evaluate(ZUSTAND))['paywall'], f'{t}: kostenlos: "Alarm setzen" oeffnet den Alarm, keine Abo-Ansicht')
+            else:
+                pruefe((await pg.evaluate(ZUSTAND))['paywall'], f'{t}: "Alarm setzen" fuehrt zur Abo-Ansicht')
             await schliessen(pg)
             await pg.evaluate("location.hash='ki'"); await pg.wait_for_timeout(700)
             await pg.fill('#ki-eingabe', 'Eine Frage'); await pg.press('#ki-eingabe', 'Enter'); await pg.wait_for_timeout(1500)

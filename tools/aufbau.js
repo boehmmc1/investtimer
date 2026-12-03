@@ -54,7 +54,7 @@ function karteZeichnen(){
  /* ohne Wert (Sitzung laedt noch): gleiche Hoehe mit Platzhaltern, unsichtbar ueber body.wert-laedt -> kein Layoutsprung */
  const v=stand(),w=v.rounded??'–';
  const aus=verzoegert(),hat=v.rounded==null||KEYS.some(k=>teil(k)!=null);
- karte.setAttribute('aria-label',(aus?at('karteKopfAus'):at('karteKopf')).replace('{w}',w)+' – '+at('details'));
+ karte.removeAttribute('aria-label');  /* Name = sichtbarer Inhalt (axe label-content-name-mismatch, QA 03.12.2026) */
  karte.innerHTML='<span class="aufbau-karte-kopf"><span class="aufbau-label">'+esc((aus?at('karteKopfAus'):at('karteKopf')).replace('{w}',w))+'</span><span class="aufbau-details">'+esc(at('details'))+PFEIL+'</span></span>'
   +(hat?KEYS.map(k=>{const x=teil(k);return '<span class="aufbau-zeile"><span class="aufbau-name">'+esc(at(k))+'</span><span class="aufbau-wert">'+(x??'–')+'</span>'+balken(x,4)+'</span>'}).join('')
    :'<span class="aufbau-ohne">'+esc(at('ohneTeil'))+'</span>')
