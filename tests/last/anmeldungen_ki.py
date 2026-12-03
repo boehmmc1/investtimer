@@ -76,6 +76,9 @@ def anmeldung(i):
     tok = t.get("access_token")
     if not tok:
         return
+    # Testumgebung: Premium-Pflicht an, ohne Premium keine eigene KI-Frage (Lauf 03.12. vorher: 300x 429 "konto").
+    # Lastkonten fuer die Dauer des Laufs auf Premium (ohne Verlaengerung, nur konto.db der Testinstanz; testkonto_weg raeumt auf)
+    g.premium_test(uid)
     with SPERRE:
         KONTEN[-1]["token"] = tok
     k = {"Authorization": "Bearer " + tok}
