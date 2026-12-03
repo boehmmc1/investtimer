@@ -22,8 +22,17 @@ ANSICHTEN = ["", "#ki", "#verlauf", "#konto", "#faq", "#feedback"]
 
 
 def ui_tests():
-    r = subprocess.run([str(QA / "venv/bin/python"), str(ROOT / "tools/check_mobile.py"), "--voll"], capture_output=True, text=True, timeout=5400, cwd=ROOT)
-    (AUSGABE / "check_mobile.txt").write_text(r.stdout + r.stderr)
+    # Ausgabe zeilenweise weiterreichen (E-21: Log waechst, sonst gilt der ca. 45-minuetige Lauf nach 15 Min. als haengend)
+    p = subprocess.Popen([str(QA / "venv/bin/python"), "-u", str(ROOT / "tools/check_mobile.py"), "--voll"], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, cwd=ROOT)
+    zeilen = []
+    for z in p.stdout:
+        zeilen.append(z)
+        print("  ui | " + z.rstrip()[:200], flush=True)
+    p.wait(timeout=60)
+    ausgabe = "".join(zeilen)
+    r = type("R", (), {"stdout": ausgabe})
+    (AUSGABE / "check_mobile.txt").write_text(ausgabe)
     for z in r.stdout.splitlines():
         if z.startswith(("ok   ", "FEHL ")) and not z.startswith(("ok   Gesamtpruefung", "FEHL Gesamtpruefung")):
             melde(B, "UI-Test " + z[5:].split(":")[0], z.startswith("ok"), "hoch", "tools/check_mobile.py --voll", z[5:200])
