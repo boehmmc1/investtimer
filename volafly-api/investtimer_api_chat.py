@@ -49,12 +49,10 @@ def _it_kosten_mail(art, periode, betrag, schwelle):
     key = _it_resend()
     if not key:
         raise RuntimeError("kein Resend-Schluessel")
-    r = _rq.post(os.environ.get("IT_RESEND_API", "https://api.resend.com") + "/emails", timeout=15,
-                 headers={"Authorization": "Bearer " + key},
-                 json={"from": "InvestTimer Betrieb <alarm@investtimer.net>", "to": [_it_env("IT_KI_KOSTEN_AN") or "info@investtimer.net"],
-                       "subject": ("TEST " if _it_env("IT_KI_KOSTEN_TEST") == "1" else "") + betreff, "text": text})
-    if r.status_code >= 300:
-        raise RuntimeError("Resend %d" % r.status_code)
+    import investtimer_mailversand as _itmail  # Warteschlange mit Drosselung und Kontingent (03.12.2026)
+    _itmail.einreihen({"from": "InvestTimer Betrieb <alarm@investtimer.net>", "to": [_it_env("IT_KI_KOSTEN_AN") or "info@investtimer.net"],
+                       "subject": ("TEST " if _it_env("IT_KI_KOSTEN_TEST") == "1" else "") + betreff, "text": text}, "betrieb")
+    _itmail.abarbeiten(3)
 
 
 def _it_kosten_pruefen():

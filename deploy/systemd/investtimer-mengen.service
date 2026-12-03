@@ -1,0 +1,8 @@
+[Unit]
+Description=InvestTimer Mengenwaechter (Resend, Supabase, Anthropic, Server; ab 70 % Mail an info@)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/mengen_waechter.py

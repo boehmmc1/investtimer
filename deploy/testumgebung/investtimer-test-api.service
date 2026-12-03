@@ -15,6 +15,7 @@ Environment=INVESTTIMER_KONTO_DB=/var/lib/investtimer-test/konto.db
 Environment=INVESTTIMER_ALARME_DB=/var/lib/investtimer-test/alarme.db
 Environment=IT_KI_DB=/var/lib/investtimer-test/ki.db
 Environment=IT_FEHLER_DB=/var/lib/investtimer-test/fehler.db
+Environment=IT_MAIL_DB=/var/lib/investtimer-test/mailversand.db
 Environment=IT_TEILEN_DIR=/var/lib/investtimer-test/teilen
 Environment=INVESTTIMER_CHAT_TAGESLIMIT=20
 Environment=MALLOC_ARENA_MAX=2

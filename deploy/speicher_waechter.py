@@ -27,6 +27,14 @@ def rss_mb():
 
 
 def mail(text, betreff=None):
+    try:  # Warteschlange mit Drosselung und Kontingent (investtimer_mailversand, 03.12.2026)
+        import sys
+        sys.path.insert(0, os.environ.get("INVESTTIMER_API_DIR", "/root/volafly-chat"))
+        import investtimer_mailversand as mv
+        mv.betrieb(betreff or "InvestTimer Betrieb: volafly-chat über %d MB" % GRENZE_MB, text)
+        return
+    except ImportError:
+        pass
     key = Path("/root/.investtimer/resend-key").read_text().strip()
     req = urllib.request.Request("https://api.resend.com/emails", method="POST",
                                  headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "investtimer-betrieb"},

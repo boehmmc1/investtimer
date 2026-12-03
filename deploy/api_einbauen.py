@@ -22,7 +22,7 @@ neu = s[:start] + block + s[ende:]
 compile(neu, str(ziel), "exec")
 shutil.copy2(ziel, ziel.with_name(ziel.name + ".bak-" + time.strftime("%Y%m%d-%H%M%S")))
 ziel.write_text(neu, encoding="utf-8")
-for m in ("marktstress.py", "investtimer_abo.py", "investtimer_konto.py", "investtimer_alarme.py", "investtimer_vertrag.py", "investtimer_ki_limit.py", "investtimer_ki_preise.json"):
+for m in ("marktstress.py", "investtimer_mailversand.py", "investtimer_abo.py", "investtimer_konto.py", "investtimer_alarme.py", "investtimer_vertrag.py", "investtimer_ki_limit.py", "investtimer_ki_preise.json"):
     shutil.copy2(ROOT / "volafly-api" / m, API / m)
 for m in ("abo-bedingungen.md", "widerrufsbelehrung.md"):  # Text der Bestellmail (Entwuerfe, nur Testumgebung verschickt Bestellungen)
     shutil.copy2(ROOT / "docs" / "rechtstexte" / "entwurf" / m, API / m)

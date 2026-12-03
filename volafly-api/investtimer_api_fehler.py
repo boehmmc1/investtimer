@@ -95,10 +95,12 @@ async def it_fehler(request: Request):
         text = ("Neuer Fehler auf investtimer.net (erstmals gemeldet %s UTC)\n\nMeldung: %s\nDatei/Zeile: %s:%s\nAnsicht: %s\nVersion: %s\nGeraet: %s\nUmfeld: %s\n\nStack:\n%s\n\n"
                 "Fingerabdruck %s. Weitere Meldungen derselben Art werden nur gezaehlt (Wochenbericht)." % (jetzt, meldung, datei or "-", zeile, ansicht or "-", version or "-", geraet or "-", umfeld or "-", stack or "-", fp))
         try:
-            if key:
-                _rq.post(os.environ.get("IT_RESEND_API", "https://api.resend.com") + "/emails", timeout=15, headers={"Authorization": "Bearer " + key},
-                         json={"from": "InvestTimer Fehler <fehler@investtimer.net>", "to": [_it_env("IT_FEHLER_AN") or "info@investtimer.net"],
-                               "subject": ("TEST " if _it_env("IT_FEHLER_TEST") == "1" else "") + "InvestTimer: neuer Fehler · " + meldung[:80], "text": text})
+            if key:  # Warteschlange mit Drosselung und Kontingent (investtimer_mailversand, 03.12.2026)
+                import investtimer_mailversand as _itmail
+                _itmail.einreihen({"from": "InvestTimer Fehler <fehler@investtimer.net>", "to": [_it_env("IT_FEHLER_AN") or "info@investtimer.net"],
+                                   "subject": ("TEST " if _it_env("IT_FEHLER_TEST") == "1" else "") + "InvestTimer: neuer Fehler · " + meldung[:80], "text": text}, "betrieb")
+                from starlette.concurrency import run_in_threadpool as _it_rip
+                await _it_rip(_itmail.abarbeiten, 3)
         except Exception as e:
             print(f"[investtimer] fehler: Mail {type(e).__name__}", flush=True)
     return {"ok": True, "neu": mail}
