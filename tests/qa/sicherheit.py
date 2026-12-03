@@ -62,7 +62,8 @@ def pfade():
     for pfad in ("/.env", "/.git/config", "/.git/HEAD", "/deploy/supabase.json", "/server/og_bild.py", "/volafly-api/investtimer_api_chat.py",
                  "/CLAUDE.md", "/tests/", "/data/history.json", "/teilen/", "/backup/", "/../../etc/passwd", "/vorschau/.git/config"):
         code, _, _ = http("GET", pfad, folgen=False)
-        melde(B, "nicht erreichbar: %s" % pfad, code in (301, 302, 403, 404, 400), "hoch", "curl " + pfad, code)
+        # 401: Testumgebung verweigert per Basic-Auth (deny all + satisfy any) - ebenfalls nicht erreichbar
+        melde(B, "nicht erreichbar: %s" % pfad, code in (301, 302, 401, 403, 404, 400), "hoch", "curl " + pfad, code)
     code, _, _ = http("GET", "https://api.volafly.net/v1/marktstress")
     melde(B, "api.volafly.net/v1/marktstress oeffentlich gesperrt", code in (401, 403, 404), "hoch", "curl", code)
     code, b, _ = http("GET", "/data/stress.json")

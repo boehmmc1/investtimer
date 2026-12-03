@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gemeinsam import ROOT, melde, http, testkonto, aufraeumen, bearer, ende  # noqa: E402
+from gemeinsam import ROOT, melde, http, testkonto, aufraeumen, bearer, ende, premium_test  # noqa: E402
 
 B = "2 Daten"
 HEUTE = date.today()
@@ -162,6 +162,7 @@ def main():
     roh, rueck = rohreihe()
     try:
         k = testkonto()
+        premium_test(k["id"])  # Test: Premium-Pflicht an, aktueller Wert nur mit Premium
         wert_und_regel(k["token"])
         h = verlauf(k["token"], roh)
         phasen(h, roh)

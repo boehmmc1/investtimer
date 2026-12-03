@@ -1,4 +1,4 @@
-"""Nachtrag L (27.11.2026): Logo "InvestTimer" oben links als Startseiten-Knopf. Echter Link (href "/"), aria-label "Zur Startseite"/"Home",
+"""Nachtrag L (27.11.2026): Logo "InvestTimer" oben links als Startseiten-Knopf. Echter Link (href "/"), aria-label "InvestTimer – zur Startseite"/"InvestTimer – home" (sichtbarer Name zuerst, axe label-content-name-mismatch, 03.12.2026),
 Klickflaeche >= 44 px, kein Unterstrich. Aus jedem Reiter (Aufbau, Verlauf, KI) und aus dem Konto: Ansicht Marktstress, ganz oben, Reiter
 "Marktstress" aktiv, ohne Neuladen; Zurueck fuehrt in die vorige Ansicht. Offene Blaetter/Dialoge/Menues zu; Alarm-Blatt mit ungespeicherter
 Aenderung: Rueckfrage "Aenderungen verwerfen?". Gescrollt: nach oben. Oben: Wert neu laden (stress.json, no-store) mit Lade-Hinweis an der Pille
@@ -60,7 +60,7 @@ async def lauf(p, name, engine, geraet, w, ein, installiert=False):
     # 1. Link, Beschriftung, Groesse
     l = await pg.evaluate("""()=>{const a=document.querySelector('a.wordmark');if(!a)return null;const r=a.getBoundingClientRect(),cs=getComputedStyle(a);
       return {href:a.getAttribute('href'),aria:a.getAttribute('aria-label'),h:Math.round(r.height),w:Math.round(r.width),deko:cs.textDecorationLine}}""")
-    pruefe(l and l['href'] == '/' and l['aria'] == 'Zur Startseite' and l['h'] >= 44 and l['w'] >= 44 and l['deko'] == 'none', f'{tag}: Logo ist Link "/" {l}')
+    pruefe(l and l['href'] == '/' and l['aria'] == 'InvestTimer – zur Startseite' and l['h'] >= 44 and l['w'] >= 44 and l['deko'] == 'none', f'{tag}: Logo ist Link "/" {l}')
     await pg.focus('a.wordmark')
     fokus = await pg.evaluate("getComputedStyle(document.activeElement).outlineStyle")
     await pg.keyboard.press('Tab'); await pg.keyboard.press('Shift+Tab')
@@ -205,7 +205,7 @@ async def lauf(p, name, engine, geraet, w, ein, installiert=False):
 
     # 9. Englisch
     await pg.evaluate("()=>{const h=document.querySelector('#header-language');if(h){h.value='en';h.dispatchEvent(new Event('change',{bubbles:true}))}}"); await pg.wait_for_timeout(300)
-    pruefe(await pg.evaluate("document.querySelector('a.wordmark').getAttribute('aria-label')") == 'Home', f'{tag}: EN aria-label "Home"')
+    pruefe(await pg.evaluate("document.querySelector('a.wordmark').getAttribute('aria-label')") == 'InvestTimer – home', f'{tag}: EN aria-label enthaelt sichtbaren Namen')
     pruefe(not js, f'{tag}: keine Konsolenfehler {js[:3]}')
     await ctx.close(); await b.close()
 

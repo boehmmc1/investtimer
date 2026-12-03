@@ -10,7 +10,7 @@ window.$s=sel=>{const e=document.querySelector(sel);if(e)return e;
  if(!gemeldet){gemeldet=true;const m=()=>{try{window.ITMeldeFehlt?window.ITMeldeFehlt(sel):warte.push(sel)}catch{}};m()}
  return leer};
 window.ITFehltWarte=warte;})();</script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f8f3">
+<meta charset="utf-8"><link rel="preload" href="/media/3ae11c49db04.ttf" as="font" type="font/ttf" crossorigin><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f8f3">
 <title>InvestTimer — Marktstress auf einen Blick</title>
 <meta name="application-name" content="InvestTimer">
 <meta name="apple-mobile-web-app-title" content="InvestTimer">
@@ -941,7 +941,7 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
 <body>
 <div class="app">
  <header class="app-header">
-  <a class="wordmark" href="/" data-start-knopf aria-label="Zur Startseite"><svg data-brand-symbol viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 34a18 18 0 0 1 36 0"/><path d="m24 34-8-13"/><circle cx="24" cy="34" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18.4" r="3.1" fill="currentColor" stroke="none"/></svg><span>Invest<span class="brand-timer">Timer</span></span></a>
+  <a class="wordmark" href="/" data-start-knopf aria-label="InvestTimer – zur Startseite"><svg data-brand-symbol viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 34a18 18 0 0 1 36 0"/><path d="m24 34-8-13"/><circle cx="24" cy="34" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18.4" r="3.1" fill="currentColor" stroke="none"/></svg><span>Invest<span class="brand-timer">Timer</span></span></a>
   <span class="kopf-hinweis" data-i18n="snapshot">Stichtag</span>
  </header>
  <div class="zeitversatz-zeile wartet-auf-daten" id="zeitversatz-zeile" role="note"><p>&nbsp;<span class="zz-mobil"><br>&nbsp;</span></p></div><script>try{if(localStorage.getItem('investtimer-sitzung')||/access_token=|type=(magiclink|signup|recovery)/.test(location.hash))document.getElementById('zeitversatz-zeile').hidden=true}catch(e){}</script>
@@ -971,7 +971,7 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
 <script type="application/json" id="investtimer-result">
 {
  "model": "investtimer-us-market-stress",
- "asOf": "2026-11-02",
+ "asOf": "2026-11-03",
  "rounded": 38,
  "count": 14,
  "total": 14,
@@ -1031,9 +1031,9 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
   }
  ],
  "bloecke": {
-  "volatility": 42.1,
-  "price": 28.0,
-  "positioning": 42.4
+  "volatility": 40.7,
+  "price": 29.8,
+  "positioning": 41.9
  }
 }
 </script>
@@ -2449,8 +2449,8 @@ alles();
    Blatts und wird hier als Logo-Tippen behandelt. */
 (()=>{
 const logo=document.querySelector('a.wordmark[data-start-knopf]');if(!logo)return;
-const LT={de:{aria:'Zur Startseite',frage:'Änderungen verwerfen?',frageText:'Dein Alarm ist noch nicht gespeichert.',verwerfen:'Verwerfen',bleiben:'Weiter bearbeiten',laedt:'Wird aktualisiert …',ok:'Aktualisiert'},
- en:{aria:'Home',frage:'Discard changes?',frageText:'Your alert has not been saved yet.',verwerfen:'Discard',bleiben:'Keep editing',laedt:'Updating …',ok:'Up to date'}};
+const LT={de:{aria:'InvestTimer – zur Startseite',frage:'Änderungen verwerfen?',frageText:'Dein Alarm ist noch nicht gespeichert.',verwerfen:'Verwerfen',bleiben:'Weiter bearbeiten',laedt:'Wird aktualisiert …',ok:'Aktualisiert'},
+ en:{aria:'InvestTimer – home',frage:'Discard changes?',frageText:'Your alert has not been saved yet.',verwerfen:'Discard',bleiben:'Keep editing',laedt:'Updating …',ok:'Up to date'}};
 const lt=k=>LT[document.documentElement.lang==='en'?'en':'de'][k];
 const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function texte(){logo.setAttribute('aria-label',lt('aria'))}
@@ -2861,7 +2861,8 @@ function vWertzeileHtml(i){
  if(!vPos)vPositionen();if(!vPos)return '';
  const {p,e,art}=vPos,ende=i==null,q=p[ende?p.length-1:i];
  const wann=ende?(vAn()?(vEn()?'Today':'Heute'):(vEn()?'As of ':'Stand ')+vZeitpunkt(q,'taeglich')):vZeitpunkt(q,art);
- const ph=ende?null:(e||[]).find(m=>q[0]>=m.start&&q[0]<m.ende);
+ /* zusammengefasster Punkt (Woche/Monat) gehoert zur Phase, wenn sich sein Zeitraum mit ihr ueberschneidet (320 px: Feb. 2020 beginnt vor Corona) */
+ const qn=ende?0:(i+1<p.length?p[i+1][0]:Infinity),ph=ende?null:(e||[]).find(m=>art==='taeglich'?(q[0]>=m.start&&q[0]<m.ende):(q[0]<m.ende&&qn>m.start));
  return '<span class="wz-punkt" style="background:'+ITStufe.farbe(q[1])+'" aria-hidden="true"></span><span class="wz-text">'+esc(wann)+' · '+esc(t('tipWert').replace('{w}',q[1]))+'</span>'
   +(ph?'<button type="button" class="wz-phase" data-ereignis="'+ph.id+'">'+esc(vEn()?ph.kurz_en:ph.kurz)+'</button>':'')
   +(!ende&&vHierAusgeloest(i)?'<span class="wz-alarm">'+esc(vAl('hier'))+'</span>':'');
@@ -3115,7 +3116,7 @@ const KA={de:{
 }};
 const ka=k=>(KA[document.documentElement.lang==='en'?'en':'de'][k])||k;
 const angemeldet=()=>!!(IT.member&&(IT.session||(IT.emailVonSitzung&&IT.emailVonSitzung())));
-const VERSION={"v": "2026.12.02-2027", "d": "02.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
+const VERSION={"v": "2026.12.03-1710", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
 const zustand={nutzer:null,alarme:null,konto:null,meldung:'',meldungOk:false,laedt:false};
 const sicht=document.createElement('section');sicht.id='konto-ansicht';sicht.className='konto-ansicht';sicht.hidden=true;sicht.setAttribute('aria-labelledby','konto-ansicht-titel');
 ($('#ki-ansicht')||$('.app-header'))?.after(sicht);

@@ -47,6 +47,14 @@ class Zeitgrenze(unittest.TestCase):
         self.assertIn("tick", t)
         self.assertIn("Erwartete Dauer", t)
 
+    def test_enkel_mit_eigener_sitzung_wird_beendet(self):
+        rc = self.z.ausfuehren(["bash", "-c", "setsid sleep 3019 & while true; do echo tick; sleep 0.2; done"], "Sitzung", "test", 2,
+                               sender=self.sender)
+        self.assertEqual(rc, 124)
+        time.sleep(0.5)
+        self.assertNotEqual(subprocess.run(["pgrep", "-f", "^sleep 3019$"], capture_output=True).returncode, 0,
+                            "Enkel mit eigener Sitzung (setsid) muss mit beendet sein")
+
     def test_haenger_am_stillen_log(self):
         log = Path(self.d) / "lauf.log"
         log.write_text("start\n")

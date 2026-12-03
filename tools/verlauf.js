@@ -192,7 +192,8 @@ function vWertzeileHtml(i){
  if(!vPos)vPositionen();if(!vPos)return '';
  const {p,e,art}=vPos,ende=i==null,q=p[ende?p.length-1:i];
  const wann=ende?(vAn()?(vEn()?'Today':'Heute'):(vEn()?'As of ':'Stand ')+vZeitpunkt(q,'taeglich')):vZeitpunkt(q,art);
- const ph=ende?null:(e||[]).find(m=>q[0]>=m.start&&q[0]<m.ende);
+ /* zusammengefasster Punkt (Woche/Monat) gehoert zur Phase, wenn sich sein Zeitraum mit ihr ueberschneidet (320 px: Feb. 2020 beginnt vor Corona) */
+ const qn=ende?0:(i+1<p.length?p[i+1][0]:Infinity),ph=ende?null:(e||[]).find(m=>art==='taeglich'?(q[0]>=m.start&&q[0]<m.ende):(q[0]<m.ende&&qn>m.start));
  return '<span class="wz-punkt" style="background:'+ITStufe.farbe(q[1])+'" aria-hidden="true"></span><span class="wz-text">'+esc(wann)+' · '+esc(t('tipWert').replace('{w}',q[1]))+'</span>'
   +(ph?'<button type="button" class="wz-phase" data-ereignis="'+ph.id+'">'+esc(vEn()?ph.kurz_en:ph.kurz)+'</button>':'')
   +(!ende&&vHierAusgeloest(i)?'<span class="wz-alarm">'+esc(vAl('hier'))+'</span>':'');
