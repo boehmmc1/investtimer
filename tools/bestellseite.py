@@ -73,7 +73,8 @@ HTML = r"""<!doctype html>
 <style>
 :root{--bg:#f8f8f3;--text:#1c2f2b;--sub:#4f5f5a;--line:#d9ded8;--accent:#2e6d5c;--fehler:#b3261e}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-main{max-width:460px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px));min-height:100dvh;display:flex;flex-direction:column;gap:8px}
+main{max-width:460px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px));width:100%;flex:1;display:flex;flex-direction:column;gap:8px}
+body{display:flex;flex-direction:column;min-height:100dvh}
 .kopf{display:flex;align-items:center;justify-content:space-between;min-height:40px}.kopf b{font-size:13px;letter-spacing:.6px;color:var(--sub)}
 .zu{width:44px;height:44px;border:0;background:transparent;font-size:26px;color:var(--sub);cursor:pointer;border-radius:10px}
 h1{font-size:20px;margin:0}p{margin:0}
