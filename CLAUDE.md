@@ -29,6 +29,21 @@ der Volafly-API). Vor jeder Änderung an Server-Dateien eine Sicherung anlegen,
 - Rechtliche Fragen (Abo, Widerruf, Datenschutz, Anlageberatung) gehen an den
   Skill `investtimer-pruefpartner`, nicht nebenbei entscheiden.
 
+## Abbruchregel (fest, von Michel, 03.12.2026, E-21)
+
+Kein Schritt läuft unbegrenzt. Jeder Schritt, jedes Skript, jeder Test, jeder Cron-Job/Timer und **jede eigene Warteschleife
+(auch Hintergrundaufgaben in Claude Code)** bekommt eine feste Zeitgrenze von etwa 3× der üblichen Dauer, höchstens:
+Testschritt 90 s · ganzer E2E-Lauf 30 Min. · nächtlicher QA-Lauf 60 Min. · Abruf-/Datenjobs 10 Min. · eigene Wartezeiten 30 Min.
+Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
+
+- Lange Läufe immer über den Wächter starten: `python3 deploy/zeitgrenze.py --name "<Schritt>" --umgebung test|live --max <s> [--log DATEI] [--bild ORDNER] -- <befehl>`
+  (E2E: `--max 1800 --bild /var/lib/investtimer/abbruch/bilder`). Bricht nur die eigene Prozessgruppe ab, sichert die letzten Logzeilen,
+  schickt „[ABBRUCH] P1 live: …“ / „[ABBRUCH] P2 test: …“ an info@ (gleicher Schritt max. 1 Mail/Stunde, Rest gebündelt, stündlich nachgeschickt).
+- Eigene Warteschleifen: immer `timeout` davor, nie `while pgrep -f "<muster>"` (findet die eigene Shell-Zeile, die genau das Muster enthält,
+  und wartet ewig). Stattdessen PID merken und `timeout 1800 tail --pid=<PID> -f /dev/null` oder auf eine Ergebnisdatei warten.
+- Neue oneshot-Dienste: Grenze in `deploy/zeitgrenzen_einbauen.py` eintragen und das Skript auf die Unit anwenden.
+- Nach einem Abbruch: mit den übrigen Schritten weitermachen, nicht warten.
+
 ## Betrieb
 
 - Repo `boehmmc1/investtimer`, Live-Checkout `/var/www/investtimer` (nie direkt

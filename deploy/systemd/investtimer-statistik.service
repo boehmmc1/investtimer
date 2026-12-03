@@ -3,4 +3,5 @@ Description=InvestTimer: Statistik-Bericht (ohne Cookies, IP gekuerzt)
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /var/www/investtimer/server/statistik.py --bericht
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Statistik" --umgebung live --max 600 -- /usr/bin/python3 /var/www/investtimer/server/statistik.py --bericht
+TimeoutStartSec=720

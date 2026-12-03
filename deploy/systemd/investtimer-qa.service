@@ -6,5 +6,5 @@ After=network-online.target volafly-chat.service
 Type=oneshot
 Nice=10
 IOSchedulingClass=idle
-TimeoutStartSec=4h
-ExecStart=/bin/bash /var/www/investtimer/tools/qa_gesamt.sh --mail
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Woechentliche Gesamtpruefung" --umgebung live --max 7200 -- /bin/bash /var/www/investtimer/tools/qa_gesamt.sh --mail
+TimeoutStartSec=7320

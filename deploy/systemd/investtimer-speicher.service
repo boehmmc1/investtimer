@@ -3,4 +3,5 @@ Description=InvestTimer Speicherwaechter volafly-chat
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/speicher_waechter.py
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Speicherwaechter" --umgebung live --max 120 -- /usr/bin/python3 /var/www/investtimer/deploy/speicher_waechter.py
+TimeoutStartSec=240

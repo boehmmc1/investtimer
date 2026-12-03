@@ -370,5 +370,17 @@ def main(trocken=False):
     return stand
 
 
+def abbrueche_senden():
+    """Abbruchregel E-21: in der Stundensperre gesammelte Abbrueche gebuendelt verschicken (stuendlich mit dem Mengenwaechter)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import zeitgrenze
+        zeitgrenze.senden()
+    except Exception as x:
+        print("Abbrueche senden: %s" % x)
+
+
 if __name__ == "__main__":
     main("--trocken" in sys.argv)
+    if "--trocken" not in sys.argv:
+        abbrueche_senden()

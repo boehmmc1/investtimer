@@ -5,4 +5,5 @@ After=network-online.target
 [Service]
 Type=oneshot
 Nice=10
-ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/mengen_waechter.py
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Mengenwaechter" --umgebung live --max 600 -- /usr/bin/python3 /var/www/investtimer/deploy/mengen_waechter.py
+TimeoutStartSec=720
