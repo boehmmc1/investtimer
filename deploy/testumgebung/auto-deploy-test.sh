@@ -3,6 +3,11 @@
 # bei geaenderter API die Bloecke in /root/investtimer-test-api ein. Laeuft alle 2 Minuten (investtimer-test-deploy.timer).
 set -euo pipefail
 cd /var/www/investtimer-test
+# Teilen-Bilder der zeitversetzten Staende von live mitnutzen (nur lesen); live/ bleibt eigen (03.12.2026: sonst 503 auf /api/teilen/bild)
+T=/var/lib/investtimer-test/teilen; mkdir -p "$T"
+for e in /var/lib/investtimer/teilen/*; do n=$(basename "$e"); [ "$n" = live ] && continue
+  ziel=$(readlink -f "$e"); [ "$(readlink "$T/$n" 2>/dev/null)" = "$ziel" ] || ln -sfn "$ziel" "$T/$n"; done
+for e in "$T"/*; do [ -L "$e" ] && [ ! -e "$e" ] && rm -f "$e"; done
 git fetch --quiet origin test
 alt=$(git rev-parse HEAD)
 [ "$alt" = "$(git rev-parse origin/test)" ] && [ -f public/.test-gebaut ] && exit 0

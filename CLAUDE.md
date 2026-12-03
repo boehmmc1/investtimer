@@ -150,3 +150,11 @@ der Volafly-API). Vor jeder Änderung an Server-Dateien eine Sicherung anlegen,
   (Timer investtimer-partner-bericht-test, am 5.). Testkonten: `tools/testkonten.py anlegen|liste|loeschen|aufraeumen`.
   Tests: `tests/qa/abo_integration.py`, `partner_integration.py`, `kostenlos_integration.py` (ohne Browser), `tests/ui/e2e_abo.py` (Browser);
   naechtlich in `tools/qa_testumgebung.sh`. Stripe-Listen blenden Kunden mit Test Clock aus (test_clock-Parameter noetig).
+- Folgeauftrag 03.12.2026: Mail-Warteschlange `volafly-api/investtimer_mailversand.py` (SQLite `IT_MAIL_DB`, Standard /var/lib/investtimer/mailversand.db;
+  Alarm-/Betriebsmails ueber `einreihen`/`abarbeiten`/`betrieb`, Reserve 20 % Tag/10 % Monat fuer Anmeldecodes und Abo-Mails, Engpass -> Push + 1 Mail/Tag).
+  Mengenwaechter `deploy/mengen_waechter.py` (Timer investtimer-mengen stuendlich :12, Ablage /var/lib/investtimer/mengen/: tarife.json, stand.json,
+  verlauf.jsonl, meldungen.json; 70 % -> Mail; Tarifwechsel Resend bezahlt -> Supabase rate_limit_email_sent 300, `supabase_einrichten.py` liest den Wert
+  aus tarife.json). Ueberschreibungen in tarife.json: resendBezahltMonat, anthropicMonatEur. Tests `tests/test_mailversand.py`, `tests/test_mengen_waechter.py`.
+  Testinstanzen immer mit eigener `IT_MAIL_DB`. Lasttest test: `tests/last/testumgebung_lauf.sh <name>` (nachts, nachgebaute KI/Mail per Drop-in,
+  Ergebnis /var/lib/investtimer/last/test-<name>/zusammenfassung.json). Abhakliste im Browser: `tests/ui/abhakliste.py --breite 375|1280 [--ablauf N,J,F]`
+  (echte Mails an michelboehmer0911+..., bricht ab ab 70 Resend-Mails am Tag).

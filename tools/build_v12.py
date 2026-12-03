@@ -986,7 +986,7 @@ def main(source, target_dir, preview, anmeldung=None):
                         '<nav class="rechtliches"><span class="nur-de"><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a> · <a href="#faq">Häufige Fragen</a> · <a href="#feedback">Feedback</a></span>'
                         '<span class="nur-en" lang="en"><a href="/impressum.html">Legal notice</a> and <a href="/datenschutz.html">privacy policy</a> are available in German. · <a href="#faq">FAQ</a> · <a href="#feedback">Feedback</a></span>'
                         + (' · <a href="/vertrag-kuendigen.html">Verträge hier kündigen</a> · <a href="/vertrag-widerrufen.html">Vertrag widerrufen</a>'
-                           if json.loads((ROOT / "deploy" / "abo.json").read_text()).get("vertragsseiten") else "")
+                           if json.loads((ROOT / "deploy" / "abo.json").read_text()).get("vertragsseiten") or schalter("IT_PAYWALL") else "")
                         + '</nav></footer>',
                         "Fusslinks Rechtstexte")
         print("Registrierung: %s" % ("offen" if offen else "ausgeblendet (Impressum/Datenschutz fehlen)"))
