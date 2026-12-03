@@ -1167,10 +1167,13 @@ def base64_auslagern(html, target):
     html = re.sub(r"data:([a-z/0-9.+-]+);base64,([A-Za-z0-9+/=]+)", ersetze, html)
     # Hausschrift vorladen: ohne Preload kommt Manrope nach dem ersten Zeichnen, die Ersatzschrift hat andere Masse und die ganze
     # Seite springt (Lighthouse Desktop CLS 0,54 "Web font loaded", QA 03.12.2026)
-    schrift = re.search(r'@font-face\{font-family:Manrope;src:url\((/media/[0-9a-f]{12}\.(?:ttf|woff2))\)', html)
-    if schrift and 'rel="preload"' not in html:
-        typ = "font/woff2" if schrift.group(1).endswith("woff2") else "font/ttf"
-        html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><link rel="preload" href="%s" as="font" type="%s" crossorigin>' % (schrift.group(1), typ), 1)
+    # Grundschrift DM Sans (latin) zuerst: sie setzt fast allen Text; ohne Preload kam sie erst nach 190 ms (QA 03.12. abends)
+    schriften = [m.group(1) for m in (re.search(r"/\* latin \*/\s*@font-face \{\s*font-family: 'DM Sans';[^}]*?src: url\((/media/[0-9a-f]{12}\.woff2)\)", html),
+                                      re.search(r'@font-face\{font-family:Manrope;src:url\((/media/[0-9a-f]{12}\.(?:ttf|woff2))\)', html)) if m]
+    if schriften and 'rel="preload"' not in html:
+        links = "".join('<link rel="preload" href="%s" as="font" type="%s" crossorigin>' % (u, "font/woff2" if u.endswith("woff2") else "font/ttf")
+                        for u in schriften)
+        html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + links, 1)
     for alt, neu in (("img-src 'self' data:", "img-src 'self'"), ("font-src data:", "font-src 'self'")):
         if alt not in html:
             raise SystemExit("CSP-Stelle fehlt: " + alt)
