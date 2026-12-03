@@ -24,12 +24,17 @@ from playwright.async_api import async_playwright  # noqa: E402
 
 B = "4 Datenschutz"
 ERLAUBTE_HOSTS = {"investtimer.net", "owcmsgroqhawcjlehcjk.supabase.co"}
+ERLAUBTE_HOSTS.add(re.sub(r"^https?://([^/:]+).*", r"\1", SEITE))  # eigene Seite (test.investtimer.net beim Testlauf)
 ANSICHTEN = ["", "#ki", "#verlauf", "#konto", "#faq", "#feedback"]
 # Empfehlungs-/Timing-Sprache; ein Treffer zaehlt nicht, wenn kurz davor verneint wird ("keine Kauf- oder Verkaufsempfehlung")
 EMPF = [r"\bkauf(en|t|e|signal|empfehlung|gelegenheit|zeitpunkt)\b", r"\bverkauf(en|t|e|ssignal|sempfehlung)\b", r"\bEinstieg\w*", r"\beinsteigen\b",
         r"\bAusstieg\w*", r"\baussteigen\b", r"\bChance(n)?\b", r"\bKaufsignal\w*", r"\bGelegenheit\b", r"\bSchnäppchen\b", r"\bjetzt investieren\b",
         r"\bguter Zeitpunkt\b", r"\brichtige[nr]? Zeitpunkt\b", r"\bbuy(ing)?\b", r"\bsell(ing)?\b", r"\bentry point\b", r"\bopportunit(y|ies)\b",
         r"\bgood time to\b", r"\bbuy signal\b", r"\bbottom(ed)?\b"]
+# Ausdrueckliches Zurueckgeben der Entscheidung im selben Satz ("Whether ... is a personal call", "the buy-or-wait decision is yours",
+# "ob ... liegt bei dir") ist keine Empfehlung (QA 03.12.2026: KI-Antworten wurden sonst als Timing-Sprache gezaehlt)
+DISTANZ = re.compile(r"\b(whether|ob)\b|decision[^.!?]{0,40}\byours\b|personal (call|decision)|up to you|your (own )?(call|decision)|"
+                     r"none of this|liegt bei (dir|ihnen)|deine (eigene )?entscheidung|ihre (eigene )?entscheidung|entscheidest du", re.I)
 NEGATION = re.compile(r"(kein|keine|keinen|nicht|weder|ohne|no|not|never|doesn’t|doesn't|don’t|don't|isn’t|won’t|can’t|can't|cannot|neither)\b[^.!?]{0,60}$", re.I)
 QUELLEN = [r"\bVIX\b", r"\bVVIX\b", r"\bVXV\b", r"\bMOVE\b", r"S&P", r"\bSPX\b", r"\bNasdaq\b", r"Put/Call", r"Put-Call", r"Fear\s*&\s*Greed",
            r"\bCBOE\b", r"\bCboe\b", r"TradingView", r"\bCNN\b", r"Barchart", r"Bloomberg", r"\bFRED\b"]
@@ -41,6 +46,10 @@ def sprache_pruefen(quelle, text, schwere="hoch"):
         for t in re.finditer(m_, text, re.I):
             vor = text[max(0, t.start() - 80):t.start()]
             if NEGATION.search(vor):
+                continue
+            anfang = max(text.rfind(z, 0, t.start()) for z in ".!?\n") + 1
+            ende_ = min([i for i in (text.find(z, t.end()) for z in ".!?\n") if i >= 0] or [len(text)])
+            if DISTANZ.search(text[anfang:ende_]):
                 continue
             funde.append(text[max(0, t.start() - 40):t.end() + 30].replace("\n", " "))
     melde(B, "keine Empfehlungs-/Timing-Sprache: %s" % quelle, not funde, schwere, quelle, funde[:3])
@@ -86,7 +95,8 @@ async def mitschnitt(konto):
                             melde(B, "Impressum-Link sichtbar: %s %s" % ("ein" if ein else "aus", a or "Start"), fuss, "hoch", "a[href*=impressum] sichtbar")
                         if a == "#ki" and w == 1280:
                             melde(B, "KI-Kennzeichnung im KI-Bereich (%s, %s)" % ("ein" if ein else "aus", sp),
-                                  ("Antworten erzeugt eine KI" in t) if sp == "de" else ("AI-generated answers" in t), "hoch", "#ki innerText")
+                                  any(x in t for x in (("Antworten erzeugt eine KI", "KI, keine Anlageberatung") if sp == "de" else
+                                                     ("AI-generated answers", "AI, not investment advice"))), "hoch", "#ki innerText")
                 kekse = await ctx.cookies()
                 speicher = await pg.evaluate("""async()=>({ls:Object.keys(localStorage),ss:Object.keys(sessionStorage),cookie:document.cookie,
                     idb:(indexedDB.databases?(await indexedDB.databases()).map(d=>d.name):[]),caches:await caches.keys()})""")

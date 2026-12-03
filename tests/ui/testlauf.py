@@ -56,11 +56,36 @@ def warten_auf_ruhe(dauer_min=4):
         time.sleep(15)
 
 
+def _eltern():
+    e = {}
+    for d in os.listdir('/proc'):
+        if d.isdigit():
+            try:
+                with open('/proc/%s/stat' % d) as f:
+                    e[int(d)] = int(f.read().rsplit(')', 1)[1].split()[1])
+            except (OSError, IndexError, ValueError):
+                pass
+    return e
+
+
 def chrome_aufraeumen():
-    """Beendet uebrig gebliebene Test-Chromes (Playwright-Profile unter /tmp/playwright*); der Scraper nutzt ~/.config/google-chrome."""
+    """Beendet uebrig gebliebene Test-Chromes (Playwright-Profile unter /tmp/playwright*); der Scraper nutzt ~/.config/google-chrome.
+    Nur verwaiste: Chromes, ueber denen noch ein laufender Playwright-Treiber haengt, gehoeren zu einem anderen laufenden Test
+    (z. B. QA-Block Datenschutz) und bleiben stehen (QA 03.12.2026: sonst TargetClosedError im fremden Lauf)."""
     r = subprocess.run(['pgrep', '-f', '--', '--user-data-dir=/tmp/playwright'], capture_output=True, text=True)
+    treiber = set(int(x) for x in subprocess.run(['pgrep', '-f', 'run-driver'], capture_output=True, text=True).stdout.split())
+    eltern = _eltern()
     for pid in r.stdout.split():
         try:
-            os.kill(int(pid), signal.SIGKILL)
-        except (ProcessLookupError, ValueError, PermissionError):
+            pid = int(pid)
+        except ValueError:
+            continue
+        x, n = pid, 0
+        while x > 1 and x not in treiber and n < 50:
+            x, n = eltern.get(x, 1), n + 1
+        if x in treiber:
+            continue
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
             pass

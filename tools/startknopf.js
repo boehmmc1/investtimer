@@ -9,8 +9,8 @@
    Blatts und wird hier als Logo-Tippen behandelt. */
 (()=>{
 const logo=document.querySelector('a.wordmark[data-start-knopf]');if(!logo)return;
-const LT={de:{aria:'Zur Startseite',frage:'Änderungen verwerfen?',frageText:'Dein Alarm ist noch nicht gespeichert.',verwerfen:'Verwerfen',bleiben:'Weiter bearbeiten',laedt:'Wird aktualisiert …',ok:'Aktualisiert'},
- en:{aria:'Home',frage:'Discard changes?',frageText:'Your alert has not been saved yet.',verwerfen:'Discard',bleiben:'Keep editing',laedt:'Updating …',ok:'Up to date'}};
+const LT={de:{aria:'InvestTimer – zur Startseite',frage:'Änderungen verwerfen?',frageText:'Dein Alarm ist noch nicht gespeichert.',verwerfen:'Verwerfen',bleiben:'Weiter bearbeiten',laedt:'Wird aktualisiert …',ok:'Aktualisiert'},
+ en:{aria:'InvestTimer – home',frage:'Discard changes?',frageText:'Your alert has not been saved yet.',verwerfen:'Discard',bleiben:'Keep editing',laedt:'Updating …',ok:'Up to date'}};
 const lt=k=>LT[document.documentElement.lang==='en'?'en':'de'][k];
 const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function texte(){logo.setAttribute('aria-label',lt('aria'))}

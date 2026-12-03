@@ -23,6 +23,9 @@ s = s.replace("listen [::]:443 ssl ipv6only=on;", "listen [::]:443 ssl;")
 s = re.sub(r"\n\s*access_log [^\n]*;", "", s)
 s = re.sub(r"\n\s*include /etc/nginx/investtimer-statistik.conf;", "", s)
 s = s.replace("# managed by Certbot", "")
+# Port 80: Certbot-Block der Live-Konfiguration leitet nur investtimer.net/www um; test.investtimer.net bekaeme 404
+# (QA 03.12.2026 "HTTP leitet auf HTTPS um"). Fuer den Test-Host immer auf HTTPS umleiten (ACME laeuft ueber HTTPS-Webroot/Port 80 davor nicht).
+s = re.sub(r"(listen \[::\]:80;\n\s*server_name test\.investtimer\.net;\n\s*)return 404;", r"\1return 301 https://$host$request_uri;", s)
 # Vorschau- und Teilen-Bilder des zeitversetzten Stands: nur lesend wie live (gleiche oeffentliche Daten); Bilder der Testinstanz
 # mit Login rendert die Test-API bei Bedarf selbst (IT_TEILEN_DIR=/var/lib/investtimer-test/teilen)
 # Basic-Auth fuer den ganzen HTTPS-Block, Ausnahmen: Stripe-Webhook und ACME

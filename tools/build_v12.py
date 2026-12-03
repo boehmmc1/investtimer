@@ -1068,7 +1068,7 @@ def main(source, target_dir, preview, anmeldung=None):
         html = html.replace("<head>\n", '<head>\n<meta name="robots" content="noindex, nofollow">\n', 1)
         html = re.sub(r"(<body[^>]*>)", r'\1<div class="test-band" role="note" style="position:sticky;top:0;z-index:9999;background:#a24524;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;letter-spacing:.4px">TESTUMGEBUNG – keine echten Zahlungen</div>', html, count=1)
     # Nachtrag L: Logo samt Schriftzug als Startseiten-Link (Verhalten in tools/startknopf.js)
-    html = once(html, '<div class="wordmark" aria-label="InvestTimer">', '<a class="wordmark" href="/" data-start-knopf aria-label="Zur Startseite">', "Logo-Link")
+    html = once(html, '<div class="wordmark" aria-label="InvestTimer">', '<a class="wordmark" href="/" data-start-knopf aria-label="InvestTimer – zur Startseite">', "Logo-Link")
     html = once(html, '<span class="brand-timer">Timer</span></span></div>', '<span class="brand-timer">Timer</span></span></a>', "Logo-Link Ende")
     # Erklaerungen der 14 Bestandteile fuer den Reiter Aufbau (Block K) global verfuegbar
     html = once(html, "return explanations;\n})();\n", "return explanations;\n})();\nwindow.ITErklaerungen=explanations;\n", "Erklaerungen global")
@@ -1165,6 +1165,12 @@ def base64_auslagern(html, target):
         (target / "media" / name).write_bytes(daten)
         return "/media/" + name
     html = re.sub(r"data:([a-z/0-9.+-]+);base64,([A-Za-z0-9+/=]+)", ersetze, html)
+    # Hausschrift vorladen: ohne Preload kommt Manrope nach dem ersten Zeichnen, die Ersatzschrift hat andere Masse und die ganze
+    # Seite springt (Lighthouse Desktop CLS 0,54 "Web font loaded", QA 03.12.2026)
+    schrift = re.search(r'@font-face\{font-family:Manrope;src:url\((/media/[0-9a-f]{12}\.(?:ttf|woff2))\)', html)
+    if schrift and 'rel="preload"' not in html:
+        typ = "font/woff2" if schrift.group(1).endswith("woff2") else "font/ttf"
+        html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><link rel="preload" href="%s" as="font" type="%s" crossorigin>' % (schrift.group(1), typ), 1)
     for alt, neu in (("img-src 'self' data:", "img-src 'self'"), ("font-src data:", "font-src 'self'")):
         if alt not in html:
             raise SystemExit("CSP-Stelle fehlt: " + alt)

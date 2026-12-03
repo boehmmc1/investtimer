@@ -21,7 +21,7 @@ import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gemeinsam import ROOT, SEITE, CHROME, melde, http, testkonto, aufraeumen, bearer, auth_url, _admin_kopf, ende  # noqa: E402
+from gemeinsam import ROOT, SEITE, CHROME, melde, http, testkonto, aufraeumen, bearer, auth_url, _admin_kopf, ende, premium_test  # noqa: E402
 
 B = "1 Funktion"
 
@@ -31,7 +31,12 @@ def seiten():
         code, b, _ = http("GET", pfad)
         melde(B, "Seite %s -> %d" % (pfad, code_soll), code == code_soll, "hoch", "curl", code)
     _, m, _ = http("GET", "/teilen/aktuell/manifest.json")
-    for pfad, ziel in (("/s/wert/%s" % m["asOf"], "/?"), ("/s/verlauf/5J/%s" % m["asOf"], "z=5J"), ("/s/phase/corona?l=en", "phase=corona")):
+    # Phase aus dem Manifest (die Liste der teilbaren Phasen aendert sich; "corona" ist nicht mehr enthalten)
+    ph = next(iter(m.get("phasen") or {}), None)
+    links = [("/s/wert/%s" % m["asOf"], "/?"), ("/s/verlauf/5J/%s" % m["asOf"], "z=5J")]
+    if ph:
+        links.append(("/s/phase/%s?l=en" % ph, "phase=%s" % ph))
+    for pfad, ziel in links:
         code, b, _ = http("GET", pfad)
         b = str(b)
         melde(B, "Teilen-Link %s: og-Tags und Weiterleitung" % pfad, code == 200 and 'property="og:image"' in b and "twitter:card" in b and ziel in b, "hoch", "curl", code)
@@ -107,12 +112,15 @@ async def browser_anmeldung(email, pw):
 def konto_und_alarme():
     k = testkonto()
     t = bearer(k["token"])
+    premium_test(k["id"])  # Test: Premium-Pflicht an, kostenlos nur 1 Alarm; live ohne Wirkung
     ids = []
-    for s in (20, 30, 40, 60, 70):
-        code, d, _ = http("POST", "/api/alarme", {"richtung": "ueber", "schwelle": s, "kanal": "push", "sprache": "de"}, t)
+    # Regel seit 20.11.2026: hoechstens 3 je Richtung (MAX_ALARME 6)
+    for r, s in (("ueber", 20), ("ueber", 30), ("ueber", 40), ("unter", 10), ("unter", 15)):
+        code, d, _ = http("POST", "/api/alarme", {"richtung": r, "schwelle": s, "kanal": "push", "sprache": "de"}, t)
         ids.append(code)
     code, d, _ = http("POST", "/api/alarme", {"richtung": "ueber", "schwelle": 80, "kanal": "push"}, t)
-    melde(B, "5 Alarme angelegt, sechster abgelehnt", ids == [200] * 5 and code in (400, 409, 422), "hoch", "POST /api/alarme x6", (ids, code))
+    melde(B, "5 Alarme angelegt (3 ueber, 2 unter), vierter je Richtung abgelehnt", ids == [200] * 5 and code in (400, 409, 422), "hoch",
+          "POST /api/alarme x6", (ids, code))
     code, d, _ = http("POST", "/api/alarme", {"richtung": "ueber", "schwelle": 20, "kanal": "push"}, t)
     _, liste, _ = http("GET", "/api/alarme", kopf=t)
     alarme = liste.get("alarme", [])

@@ -4,7 +4,7 @@
 Startet einen Befehl mit fester Zeitgrenze und Haenger-Erkennung und bricht ihn sauber ab, wenn
   - er laenger als --max Sekunden laeuft (etwa das Dreifache der ueblichen Dauer), oder
   - sein Log (--log, sonst die eigene Mitschrift) --still Sekunden lang nicht waechst (Standard 900 = 15 Minuten).
-Abbruch: nur die Prozessgruppe des Befehls (SIGTERM, nach 10 s SIGKILL). Letzte Logzeilen und ggf. Bildschirmfoto
+Abbruch: nur der Prozessbaum des Befehls, auch Nachfahren mit eigener Sitzung (SIGTERM, nach 10 s SIGKILL). Letzte Logzeilen und ggf. Bildschirmfoto
 (--bild, Datei oder Ordner) werden nach /var/lib/investtimer/abbruch/<zeit>-<name>/ gesichert, dann Mail von
 alarm@investtimer.net an info@investtimer.net: "[ABBRUCH] P1 live: <Schritt>" bzw. "[ABBRUCH] P2 test: <Schritt>".
 Gleicher Schritt hoechstens eine Mail je Stunde; was in der Sperrstunde abbricht, wartet in offen.json und geht
@@ -122,6 +122,53 @@ def _groesse(p):
         return None
 
 
+def _nachfahren(wurzel):
+    """Alle Nachfahren von wurzel (ueber /proc, unabhaengig von Prozessgruppe/Sitzung). Kinder, die mit eigener Sitzung starten
+    (z. B. check_mobile -> UI-Tests), entkommen killpg; ohne diese Liste liefen sie nach einem Abbruch weiter (QA 03.12.2026)."""
+    eltern = {}
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                with open("/proc/%s/stat" % d) as f:
+                    eltern.setdefault(int(f.read().rsplit(")", 1)[1].split()[1]), []).append(int(d))
+            except (OSError, IndexError, ValueError):
+                pass
+    aus, offen = [], [wurzel]
+    while offen:
+        for k in eltern.get(offen.pop(), []):
+            aus.append(k)
+            offen.append(k)
+    return aus
+
+
+def _baum_beenden(p):
+    """Befehl samt allen Nachfahren beenden: SIGTERM, nach 10 s SIGKILL. Nur dieser Baum, nichts anderes."""
+    for sig, warte in ((signal.SIGTERM, 10), (signal.SIGKILL, 5)):
+        ziele = _nachfahren(p.pid)
+        try:
+            os.killpg(p.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+        for k in ziele:
+            try:
+                os.kill(k, sig)
+            except (ProcessLookupError, PermissionError):
+                pass
+        ende = time.time() + warte
+        while time.time() < ende and (p.poll() is None or any(os.path.exists("/proc/%d" % k) and _lebt(k) for k in ziele)):
+            time.sleep(0.2)
+        if p.poll() is not None and not any(_lebt(k) for k in ziele):
+            return
+
+
+def _lebt(pid):
+    try:
+        with open("/proc/%d/stat" % pid) as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
 def ausfuehren(befehl, name, umgebung, maximal, still=900, log=None, erwartet=None, bild=None, ursache=None, weiter=None, sender=None):
     ORDNER.mkdir(parents=True, exist_ok=True)
     eigen = ORDNER / "logs" / ("%s.log" % "".join(c if c.isalnum() else "-" for c in name).strip("-").lower())
@@ -168,17 +215,8 @@ def ausfuehren(befehl, name, umgebung, maximal, still=900, log=None, erwartet=No
         if grund:
             break
         time.sleep(0.5 if jetzt - t0 < 5 else 2)
-    # sauber abbrechen: nur die eigene Prozessgruppe (Befehl und seine Kinder, z. B. Browser)
-    for sig, warte in ((signal.SIGTERM, 10), (signal.SIGKILL, 5)):
-        try:
-            os.killpg(p.pid, sig)
-        except ProcessLookupError:
-            break
-        try:
-            p.wait(warte)
-            break
-        except subprocess.TimeoutExpired:
-            continue
+    # sauber abbrechen: nur der eigene Prozessbaum (Befehl, Kinder, Enkel – auch mit eigener Sitzung, z. B. Browser)
+    _baum_beenden(p)
     try:
         p.stdout.close()
     except Exception:

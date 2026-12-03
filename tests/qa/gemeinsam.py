@@ -118,9 +118,34 @@ def testkonto():
     return {"email": email, "id": n["id"], "token": t["access_token"], "passwort": pw, "refresh": t.get("refresh_token")}
 
 
+TEST_KONTO_DB = "/var/lib/investtimer-test/konto.db"
+
+
+def auf_test():
+    return "://test." in SEITE
+
+
+def premium_test(uid, an=True):
+    """Nur Testumgebung: QA-Konto fuer die Dauer des Laufs auf Premium setzen (dort gilt IT_PREMIUM_PFLICHT, kostenlos 1 Alarm)."""
+    if not auf_test():
+        return False
+    import sqlite3
+    with sqlite3.connect(TEST_KONTO_DB) as db:
+        if an:
+            db.execute("INSERT OR REPLACE INTO berechtigung (uid, status, kanal, premium_bis, stand_ms, aktualisiert) VALUES (?,?,?,?,?,?)",
+                       (uid, "aktiv", "promo", int(time.time() * 1000) + 86400000, 0, int(time.time())))
+        else:
+            db.execute("DELETE FROM berechtigung WHERE uid=?", (uid,))
+    return True
+
+
 def testkonto_weg(uid):
     if not uid:
         return
+    try:
+        premium_test(uid, an=False)
+    except Exception:
+        pass
     http("DELETE", _AUTH["url"] + "/auth/v1/admin/users/" + uid, kopf=_admin_kopf())
     if uid in _angelegt:
         _angelegt.remove(uid)
