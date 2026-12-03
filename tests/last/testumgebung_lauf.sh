@@ -25,14 +25,16 @@ frei=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
 if pgrep -f "e2e_abo.py|check_mobile.py|qa_gesamt.sh|qa_testumgebung.sh|hyperframes|ffmpeg" >/dev/null; then log "ABBRUCH vor Start: Browser-Test/Render laeuft"; exit 1; fi
 # Zeitfenster: Start bei Minute 6-8 (bzw. 36-38), Dauer ca. 16 Min., Ende vor dem naechsten Scraper-Lauf
 if [ "${2:-}" != "--sofort" ]; then
-  while true; do m=$((10#$(date +%M) % 30)); [ $m -ge 6 ] && [ $m -le 8 ] && ! pgrep -f "barchart_scraper.py|etf_rsi.py" >/dev/null && break; sleep 20; done
+  ENDE=$(( $(date +%s) + 1800 ))  # Abbruchregel E-21: hoechstens 30 Min. auf das Zeitfenster warten
+  while true; do m=$((10#$(date +%M) % 30)); [ $m -ge 6 ] && [ $m -le 8 ] && ! pgrep -f "barchart_scraper.py|etf_rsi.py" >/dev/null && break
+    [ "$(date +%s)" -gt "$ENDE" ] && { log "ABBRUCH: kein Zeitfenster in 30 Min."; exit 1; }; sleep 20; done
 fi
 log "Start $NAME, frei ${frei} MB"
 
 aufraeumen() {
   log "aufraeumen"
   kill $MPID $DPID 2>/dev/null; pkill -INT -f "k6 run" 2>/dev/null
-  [ -f "$D/env.bak" ] && cp "$D/env.bak" "$ENVD"
+  [ -f "$D/env.bak" ] && cp "$D/env.bak" "$ENVD" && rm -f "$D/env.bak"  # keine Zugangsdaten im Ergebnisordner liegen lassen
   rm -f "$DROP"; systemctl daemon-reload; systemctl restart investtimer-test-api
   : > /etc/nginx/investtimer-lasttest.conf; nginx -t -q && systemctl reload nginx
   log "zurueckgesetzt (Drop-in weg, .env zurueck, Ratenlimit-Ausnahme leer)"
