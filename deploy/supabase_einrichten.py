@@ -53,7 +53,17 @@ def smtp():
         return {}
     return {"smtp_host": "smtp.resend.com", "smtp_port": "465", "smtp_user": "resend", "smtp_pass": schluessel,
             "smtp_admin_email": "anmeldung@investtimer.net", "smtp_sender_name": "InvestTimer",
-            "smtp_max_frequency": 60, "rate_limit_email_sent": 30}
+            "smtp_max_frequency": 60, "rate_limit_email_sent": auth_mail_limit()}
+
+
+def auth_mail_limit():
+    """Auth-Mails je Stunde: 30 (Resend Free), 300 sobald der Mengenwaechter einen bezahlten Resend-Tarif erkannt hat
+    (/var/lib/investtimer/mengen/tarife.json, Folgeauftrag 03.12.2026 3c)."""
+    try:
+        with open(os.environ.get("IT_TARIFE_DATEI", "/var/lib/investtimer/mengen/tarife.json")) as datei:
+            return int(json.load(datei).get("supabase", {}).get("authMailsStunde") or 30)
+    except (OSError, ValueError, TypeError):
+        return 30
 
 
 def token():

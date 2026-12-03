@@ -33,6 +33,22 @@ for z in sorted(zeilen, key=lambda z: (-RANG.get(z["schwere"], 0), z["bereich"])
     if not z["ok"] and z["schwere"] != "info":
         aus.append("- [%s] %s · %s%s" % (z["schwere"], z["bereich"], z["name"], (" → " + z["info"][:200]) if z["info"] else ""))
 aus += ["", "## Hinweise", ""] + ["- %s · %s" % (z["bereich"], z["name"]) for z in zeilen if not z["ok"] and z["schwere"] == "info"]
+# Mengenwaechter (Folgeauftrag 03.12.2026, 3a): letzter Stand und Wochenhoechstwerte
+try:
+    stand = json.loads(Path(os.environ.get("IT_MENGEN_DIR", "/var/lib/investtimer/mengen")).joinpath("stand.json").read_text())
+    vl = Path(os.environ.get("IT_MENGEN_DIR", "/var/lib/investtimer/mengen")).joinpath("verlauf.jsonl")
+    woche = [json.loads(z) for z in vl.read_text().splitlines()[-7:]] if vl.exists() else []
+    t = stand.get("tarife", {})
+    aus += ["", "## Mengen und Grenzen (Mengenwächter, Stand %s UTC)" % stand.get("zeit", "?")[:16].replace("T", " "), "",
+            "Tarife: Resend %s, Supabase %s, Anthropic-Grenze %s € im Monat" % (t.get("resend", {}).get("plan"), t.get("supabase", {}).get("plan"),
+                                                                                 t.get("anthropic", {}).get("monatEur")), ""]
+    for w in stand.get("werte", []):
+        hoch = max([d["werte"].get(w["schluessel"]) or 0 for d in woche] or [0])
+        anteil = "–" if w.get("anteil") is None else "%d %%" % round(w["anteil"] * 100)
+        aus.append("- %s: %s von %s (%s), Höchstwert 7 Tage %s%s" % (w["name"], w.get("wert"), w.get("grenze") or "–", anteil, hoch,
+                                                                    " ⚠ ab 70 %" if (w.get("anteil") or 0) >= 0.7 else ""))
+except (OSError, ValueError):
+    aus += ["", "## Mengen und Grenzen", "", "- kein Stand des Mengenwächters vorhanden"]
 text = "\n".join(aus) + "\n"
 (ordner / "kurzbericht.md").write_text(text)
 print(text)

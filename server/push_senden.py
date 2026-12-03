@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.environ.get("INVESTTIMER_API_DIR", "/root/volafly-chat"))
 import investtimer_alarme as alarme  # noqa: E402
 import investtimer_konto as konto  # noqa: E402
+import investtimer_mailversand as mailversand  # noqa: E402
 from pywebpush import WebPushException, webpush  # noqa: E402
 
 QUELLE = os.environ.get("STRESS_INTERN_URL", "http://127.0.0.1:8100/v1/marktstress")
@@ -91,26 +92,13 @@ def mail_senden(alarm, betreff, satz):
               '<p style="font-size:13px;color:#5b6b66;border-top:1px solid #dfe5dc;padding-top:12px">'
               '<a href="%s" style="color:#5b6b66">%s</a> · %s</p>'
               '</div>') % (e(satz), e(einleitung), SEITE, e(tx["hinweis"]), e(abmelden), e(tx["abmelden"]), e(tx["verwalten"]))
-    # Drosselung und Wiederholung (Belastbarkeit 20.11.2026): Resend erlaubt 10 Anfragen/s; bei 429/5xx/Netzfehler bis zu 3 Versuche
-    # mit Wartezeit. Rueckgabe True = angenommen, False = dauerhaft abgelehnt, None = voruebergehend (Alarm bleibt scharf, naechster Lauf).
-    for versuch in range(3):
-        _drosseln()
-        try:
-            r = requests.post(RESEND_API + "/emails", timeout=15, headers={"Authorization": "Bearer " + key}, json={
-                "from": ABSENDER, "to": [alarm["email"]], "reply_to": "info@investtimer.net", "subject": betreff,
-                "text": text, "html": inhalt,
-                "headers": {"List-Unsubscribe": "<%s>" % abmelden, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}})
-        except Exception as fehler:
-            print("[mail] Fehler: %s (Versuch %d)" % (type(fehler).__name__, versuch + 1), flush=True)
-            time.sleep(2 ** versuch)
-            continue
-        if r.status_code < 300:
-            return True
-        print("[mail] Resend %s %s (Versuch %d)" % (r.status_code, (r.json() if r.content else {}).get("name"), versuch + 1), flush=True)
-        if r.status_code != 429 and r.status_code < 500:
-            return False
-        time.sleep(float(r.headers.get("retry-after") or 2 ** versuch))
-    return None
+    # Warteschlange (Folgeauftrag 03.12.2026, 3b): Alarm-Mails werden eingereiht und am Ende des Laufs gedrosselt abgearbeitet
+    # (investtimer_mailversand: Vorrang fuer Anmeldecodes, Bestell- und Abo-Mails, Reserve im Tageskontingent).
+    # Rueckgabe True = eingereiht und Kontingent frei, "push" = Kontingent fast erreicht (Mail wartet bis 24 h, Alarm zusaetzlich per Push).
+    mailversand.einreihen({"from": ABSENDER, "to": [alarm["email"]], "reply_to": "info@investtimer.net", "subject": betreff,
+                           "text": text, "html": inhalt,
+                           "headers": {"List-Unsubscribe": "<%s>" % abmelden, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}, "alarm")
+    return True if mailversand.alarm_mail_erlaubt() else "push"
 
 
 _letzte_mail = [0.0]
@@ -255,6 +243,10 @@ def pruefen():
             ok, _, spaeter = an_nutzer(a["uid"], {"title": "InvestTimer", "body": text, "tag": "investtimer-alarm-%d" % a["id"], "url": "/"})
         if kanal in ("email", "beide") and a.get("email"):
             m = mail_senden(a, text.rstrip("."), text)
+            if m == "push" and kanal == "email":
+                # Mail-Kontingent fast erreicht: Alarm zusaetzlich per Push (falls Geraete angemeldet), Mail wartet in der Schlange
+                p_ok, _, _ = an_nutzer(a["uid"], {"title": "InvestTimer", "body": text, "tag": "investtimer-alarm-%d" % a["id"], "url": "/"})
+                ok += p_ok
             if m:
                 ok += 1
                 mails += 1
@@ -270,6 +262,9 @@ def pruefen():
             print("[push] Alarm %d: Zustellung voruebergehend fehlgeschlagen, erneuter Versuch im naechsten Lauf" % a["id"], flush=True)
     if ausgeloest or vorher != jetzt:
         print("[push] Wert %d -> %d: %d Alarme ausgeloest, %d Nachrichten (davon %d E-Mails)" % (vorher, jetzt, ausgeloest, zugestellt, mails), flush=True)
+    erg = mailversand.abarbeiten()
+    if erg["gesendet"] or erg["wartend"] or erg["verworfen"]:
+        print("[mail] Warteschlange: %(gesendet)d gesendet, %(wartend)d wartend, %(verworfen)d verworfen, gebremst=%(gebremst)s" % erg, flush=True)
 
 
 if __name__ == "__main__":
