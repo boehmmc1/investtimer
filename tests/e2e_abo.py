@@ -109,7 +109,7 @@ def main():
         time.sleep(31)  # API liest die Schalter alle 30 s neu
     open(envdatei, "w").write("".join(echte) + "IT_PAYWALL=1\nIT_ABO_MAILS=1\n")
     env = dict(os.environ, IT_ENV_DATEI=envdatei, IT_GEHEIM_DIR=geheim, IT_RESEND_API=FAKE + "/resend",
-               INVESTTIMER_KONTO_DB=os.path.join(TMP, "konto.db"), INVESTTIMER_ALARME_DB=os.path.join(TMP, "alarme.db"), IT_KI_DB=os.path.join(TMP, "ki.db"))
+               INVESTTIMER_KONTO_DB=os.path.join(TMP, "konto.db"), INVESTTIMER_ALARME_DB=os.path.join(TMP, "alarme.db"), IT_KI_DB=os.path.join(TMP, "ki.db"), IT_MAIL_DB=os.path.join(TMP, "mail.db"))
     api = subprocess.Popen(["/usr/local/bin/uvicorn", "volafly_chat:app", "--host", "127.0.0.1", "--port", "8199"], cwd="/root/volafly-chat",
                            env=env, stdout=open(os.path.join(TMP, "api.log"), "w"), stderr=subprocess.STDOUT)
     _, keys, _ = st.http("GET", "%s/projects/%s/api-keys" % (st.API, st.REF), kopf={"Authorization": "Bearer " + st.token()})

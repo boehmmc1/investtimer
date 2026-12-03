@@ -109,7 +109,7 @@ def main():
             "INVESTTIMER_CHAT=on", "IT_SUPABASE_URL=" + dienst, "IT_SUPABASE_ANON_KEY=test",
             "IT_KI_TAG=1", "IT_KI_IP_TAG=3", "INVESTTIMER_CHAT_TAGESLIMIT=5",
             "IT_KI_KOSTEN_TAG_EUR=0.5", "IT_KI_KOSTEN_MONAT_EUR=0.8", "IT_KI_KOSTEN_TEST=1", "IT_KI_KOSTEN_AN=test@investtimer.net"]) + "\n")
-        umgebung = dict(os.environ, IT_ENV_DATEI=str(tmp / "it.env"), IT_KI_DB=str(tmp / "ki.db"),
+        umgebung = dict(os.environ, IT_ENV_DATEI=str(tmp / "it.env"), IT_KI_DB=str(tmp / "ki.db"), IT_MAIL_DB=str(tmp / "mail.db"),
                         INVESTTIMER_KONTO_DB=str(tmp / "konto.db"), IT_GEHEIM_DIR=str(geheim),
                         ANTHROPIC_BASE_URL=dienst, ANTHROPIC_API_KEY="test", IT_RESEND_API=dienst,
                         IT_TEILEN_DIR=str(teilen_testordner(tmp)))
