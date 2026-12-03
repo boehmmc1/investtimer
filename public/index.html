@@ -10,7 +10,7 @@ window.$s=sel=>{const e=document.querySelector(sel);if(e)return e;
  if(!gemeldet){gemeldet=true;const m=()=>{try{window.ITMeldeFehlt?window.ITMeldeFehlt(sel):warte.push(sel)}catch{}};m()}
  return leer};
 window.ITFehltWarte=warte;})();</script>
-<meta charset="utf-8"><link rel="preload" href="/media/3ae11c49db04.ttf" as="font" type="font/ttf" crossorigin><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f8f3">
+<meta charset="utf-8"><link rel="preload" href="/media/9fea608a947e.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/media/3ae11c49db04.ttf" as="font" type="font/ttf" crossorigin><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f8f8f3">
 <title>InvestTimer — Marktstress auf einen Blick</title>
 <meta name="application-name" content="InvestTimer">
 <meta name="apple-mobile-web-app-title" content="InvestTimer">
@@ -218,6 +218,9 @@ body.ohne-registrierung:not(.members-layout) .benefit-line{display:none}
 .it-tabs a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;font-size:13px;color:var(--sub);text-decoration:none;border-bottom:2px solid transparent}
 .it-tabs a:hover{color:var(--text)}.it-tabs a[aria-current=page]{color:var(--text);border-bottom-color:var(--accent)}
 .it-tabs a:focus-visible,.it-leiste a:focus-visible,.it-leiste button:focus-visible{outline:2px solid #698dbc;outline-offset:-2px}
+/* Platz der Bildlaufleiste von Anfang an reservieren: sonst rueckt die Seite 7 px, sobald sie laenger als das Fenster wird,
+   und Chrome wertet das Wachsen als Layoutsprung (Lighthouse Desktop CLS 0,53, QA 03.12.2026 abends) */
+html{scrollbar-gutter:stable}
 .it-leiste{display:none}
 @media(max-width:759px){
  .it-tabs{display:none}
@@ -938,7 +941,7 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
 
 </style>
 </head>
-<body>
+<body class="clarity-page visual-arc subscription-quiet" data-logo="arc">
 <div class="app">
  <header class="app-header">
   <a class="wordmark" href="/" data-start-knopf aria-label="InvestTimer – zur Startseite"><svg data-brand-symbol viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 34a18 18 0 0 1 36 0"/><path d="m24 34-8-13"/><circle cx="24" cy="34" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18.4" r="3.1" fill="currentColor" stroke="none"/></svg><span>Invest<span class="brand-timer">Timer</span></span></a>
@@ -3116,7 +3119,7 @@ const KA={de:{
 }};
 const ka=k=>(KA[document.documentElement.lang==='en'?'en':'de'][k])||k;
 const angemeldet=()=>!!(IT.member&&(IT.session||(IT.emailVonSitzung&&IT.emailVonSitzung())));
-const VERSION={"v": "2026.12.03-2047", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
+const VERSION={"v": "2026.12.03-2129", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
 const zustand={nutzer:null,alarme:null,konto:null,meldung:'',meldungOk:false,laedt:false};
 const sicht=document.createElement('section');sicht.id='konto-ansicht';sicht.className='konto-ansicht';sicht.hidden=true;sicht.setAttribute('aria-labelledby','konto-ansicht-titel');
 ($('#ki-ansicht')||$('.app-header'))?.after(sicht);
