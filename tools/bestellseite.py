@@ -82,9 +82,11 @@ h1{font-size:20px;margin:0}p{margin:0}
 .satz{font-size:12.5px;color:var(--sub)}
 label{font-weight:600;font-size:13px;display:block;margin-bottom:3px}
 input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 11px;border:1px solid #b8c4bd;border-radius:10px;background:#fff;color:var(--text)}
-.code-zeile{display:flex;gap:8px;align-items:center}.code-zeile input{min-height:40px;text-transform:uppercase}
-.hinweis{font-size:12.5px;min-height:1.2em}.ok{color:var(--accent)}.fehler{color:var(--fehler)}
+.code-zeile{display:flex;gap:10px;align-items:center}.code-zeile label{margin:0;flex:0 0 auto;max-width:48%}.code-zeile input{min-height:40px;padding:6px 10px;text-transform:uppercase;flex:1;min-width:0}
+.kopf-r{display:flex;align-items:center;gap:2px}.leise.klein{width:auto;min-height:44px;padding:0 8px;font-size:14px}
+.hinweis{font-size:12.5px;min-height:1.2em;margin-top:2px}.ok{color:var(--accent)}.fehler{color:var(--fehler)}
 #zahlfeld{min-height:120px}
+#schritt-bestellen{display:flex;flex-direction:column;gap:8px;flex:1}
 .links{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 10px}.links a{color:var(--sub)}
 .knopf{min-height:50px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer;width:100%}
 .knopf[disabled]{opacity:.6;cursor:default}
@@ -98,7 +100,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}dt{colo
 <body>
 __BAND__
 <main>
- <div class="kopf"><b>INVESTTIMER PREMIUM</b><button class="zu" type="button" id="zu" aria-label="Schließen">×</button></div>
+ <div class="kopf"><b>INVESTTIMER PREMIUM</b><span class="kopf-r"><button class="leise klein" type="button" id="abbrechen" data-t="abbrechen" hidden></button><button class="zu" type="button" id="zu" aria-label="Schließen">×</button></span></div>
  <section id="schritt-konto" hidden>
   <h1 data-t="kontoTitel"></h1><p class="satz" data-t="kontoText" style="margin:6px 0 10px"></p>
   <form id="form-mail" novalidate><label for="mail" data-t="email"></label><input id="mail" type="email" autocomplete="email" required maxlength="254">
@@ -111,12 +113,12 @@ __BAND__
  <section id="schritt-bestellen" hidden>
   <div class="abo"><b id="abo-name"></b><div class="preis"><strong id="heute"></strong>, <span id="ab"></span></div></div>
   <p class="satz" id="satz"></p>
-  <div><label for="partner" data-t="partner"></label><div class="code-zeile"><input id="partner" autocomplete="off" maxlength="24" spellcheck="false" autocapitalize="characters"></div>
+  <div><div class="code-zeile"><label for="partner" data-t="partner"></label><input id="partner" autocomplete="off" maxlength="24" spellcheck="false" autocapitalize="characters"></div>
    <p class="hinweis" id="h-partner" role="status"></p></div>
   <div><label data-t="zahlung"></label><div id="zahlfeld"></div></div>
   <p class="links"><a href="/abo-bedingungen.html" target="_blank" rel="noopener" data-t="agb"></a><a href="/widerrufsbelehrung.html" target="_blank" rel="noopener" data-t="widerruf"></a><a href="/datenschutz.html" target="_blank" rel="noopener" data-t="datenschutz"></a><span id="ust"></span></p>
   <p class="hinweis fehler" id="f-bestellen" role="alert"></p>
-  <div class="unten"><button class="knopf" type="button" id="bestellen" data-t="bestellen" disabled></button><button class="leise" type="button" id="abbrechen" data-t="abbrechen"></button></div>
+  <div class="unten"><button class="knopf" type="button" id="bestellen" data-t="bestellen" disabled></button></div>
  </section>
  <section id="schritt-fertig" hidden tabindex="-1">
   <h1 data-t="fertigTitel"></h1>
@@ -136,7 +138,7 @@ document.documentElement.lang=sprache;document.querySelectorAll('[data-t]').forE
 let tarif=q.get('tarif')==='monatlich'?'monatlich':'jaehrlich',angebot=null,stripe=null,elements=null,fertig=false,codeOk=null,email='';
 const datum=s=>new Date(s*1000).toLocaleDateString(sprache==='en'?'en-US':'de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 const euro=c=>sprache==='en'?'€'+(c/100).toFixed(2):(c/100).toFixed(2).replace('.',',')+' €';
-const zeige=id=>{['#schritt-konto','#schritt-bestellen','#schritt-fertig','#laedt'].forEach(s=>$(s).hidden=s!==id)};
+const zeige=id=>{['#schritt-konto','#schritt-bestellen','#schritt-fertig','#laedt'].forEach(s=>$(s).hidden=s!==id);$('#abbrechen').hidden=id!=='#schritt-bestellen'};
 const merke=s=>{try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStorage.removeItem(SKEY)}catch{}};
 const gemerkt=()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch{return null}};
 const sb=(p,o={})=>fetch(AUTH.url+p,{...o,headers:{apikey:AUTH.key,'Content-Type':'application/json',...(o.headers||{})}});
@@ -169,7 +171,7 @@ function angebotZeigen(){const a=angebot;$('#abo-name').textContent=t(tarif);
  $('#heute').textContent=t('heute').replace('{heute}',euro(a.heuteCent));$('#ab').textContent=t(tarif==='monatlich'?'abMonat':'abJahr').replace('{datum}',datum(a.ersteAbbuchung));
  $('#satz').textContent=(sprache==='en'?a.satzEn:a.satz)+(a.testErlaubt?'':' '+t('testGenutzt'));$('#ust').textContent=t(a.kleinunternehmer?'ustKlein':'ustInkl')}
 async function bestellung(){zeige('#laedt');
- try{angebot=await api('abo/bestellung',{tarif,code:q.get('code')||''})}
+ try{angebot=await api('abo/bestellung',{tarif,code:q.get('code')||''});angebot._basis=angebot.ersteAbbuchung-(angebot.testTage||0)*86400}
  catch(x){if(x==='login'){zeige('#schritt-konto');$('#mail').focus();return}
   if(x.code==='schon_premium'){location.href='/#konto';return}
   zeige('#schritt-bestellen');$('#f-bestellen').textContent=t('f_'+x.code)!=='f_'+x.code?t('f_'+x.code):t('f_allgemein');return}
@@ -177,8 +179,8 @@ async function bestellung(){zeige('#laedt');
  angebotZeigen();zeige('#schritt-bestellen');
  if(!angebot.pk){$('#f-bestellen').textContent=t('f_kein_zahlfeld');return}
  const s=document.createElement('script');s.src='https://js.stripe.com/v3/';s.onload=()=>{
-  stripe=Stripe(angebot.pk,{locale:sprache});elements=stripe.elements({clientSecret:angebot.clientSecret,appearance:{theme:'stripe',variables:{colorPrimary:'#2e6d5c',borderRadius:'10px',fontSizeBase:'15px',spacingUnit:'3px'}}});
-  const pe=elements.create('payment',{layout:'tabs',fields:{billingDetails:{email:'never'}},wallets:{applePay:'never',googlePay:'never'}});pe.mount('#zahlfeld');
+  stripe=Stripe(angebot.pk,{locale:sprache});elements=stripe.elements({clientSecret:angebot.clientSecret,appearance:{theme:'stripe',variables:{colorPrimary:'#2e6d5c',borderRadius:'10px',fontSizeBase:'15px',spacingUnit:'2px'}}});
+  const pe=elements.create('payment',{layout:'tabs',fields:{billingDetails:{email:'never'}},wallets:{applePay:'never',googlePay:'never',link:'never'}});pe.mount('#zahlfeld');
   pe.on('ready',()=>{$('#bestellen').disabled=false})};
  s.onerror=()=>{$('#f-bestellen').textContent=t('f_kein_zahlfeld')};document.head.append(s)}
 let codeLauf=0;
@@ -188,7 +190,7 @@ async function codePruefen(){const c=$('#partner').value.trim(),h=$('#h-partner'
   if(d.gueltig){codeOk=c;h.textContent=t('partnerOk').replace('{tage}',d.testTage);h.className='hinweis ok';if(angebot&&angebot.testErlaubt){angebot.testTage=d.testTage;neuRechnen()}}
   else{h.textContent=t('f_code_'+d.grund);h.className='hinweis fehler';if(angebot&&angebot.testErlaubt){angebot.testTage=30;neuRechnen()}}}catch{}}
 function neuRechnen(){/* Datum der ersten Abbuchung bei 30 bzw. 60 Tagen (Server rechnet beim Abschluss verbindlich) */
- const basis=angebot.ersteAbbuchung-(angebot._tage??angebot.testTage)*86400;angebot._tage=angebot.testTage;angebot.ersteAbbuchung=basis+angebot.testTage*86400;
+ angebot.ersteAbbuchung=angebot._basis+angebot.testTage*86400;
  const d=datum(angebot.ersteAbbuchung),m=tarif==='monatlich';
  angebot.satz=angebot.testTage?('Die ersten '+angebot.testTage+' Tage sind kostenlos. Danach '+(m?'4,99 € im Monat, erste Abbuchung am '+d+'. Das Abo verlängert sich monatlich, bis du kündigst. Kündigen geht jederzeit, auch in der Testphase.':'39,99 € für das erste Jahr, erste Abbuchung am '+d+'. Danach läuft das Abo unbefristet weiter und ist jederzeit mit einem Monat Frist kündbar; zu viel Gezahltes erstatten wir anteilig.')):angebot.satz;
  angebot.satzEn=angebot.testTage?('The first '+angebot.testTage+' days are free. Then '+(m?'€4.99 per month, first charge on '+d+'. The subscription renews monthly until you cancel. You can cancel at any time, including during the trial.':'€39.99 for the first year, first charge on '+d+'. After that the subscription continues indefinitely and can be cancelled at any time with one month\'s notice; we refund any overpayment pro rata.')):angebot.satzEn;
