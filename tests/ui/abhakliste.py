@@ -87,7 +87,7 @@ def sitzung(email):
 
 
 async def anmelden(pg, k):
-    await pg.goto(TEST + "/faq", wait_until="domcontentloaded")
+    await pg.goto(TEST + "/impressum.html", wait_until="domcontentloaded")  # leichte Seite derselben Herkunft fuer localStorage
     await pg.evaluate("s=>localStorage.setItem('investtimer-sitzung',JSON.stringify(s))", k["ls"])
 
 
