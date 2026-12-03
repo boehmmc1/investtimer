@@ -1064,6 +1064,9 @@ def main(source, target_dir, preview, anmeldung=None):
     # Safe-Area ueberall ueber Variablen (eine Stelle in tools/ansichten.css liest env(), Tests koennen sie setzen)
     for seite in ("top", "bottom", "left", "right"):
         html = html.replace("env(safe-area-inset-%s,0px)" % seite, "var(--sa-%s)" % seite).replace("env(safe-area-inset-%s)" % seite, "var(--sa-%s)" % seite)
+    # Feste Seitenklassen schon im HTML: das Skript setzte sie erst nach ca. 0,9 s (langsame Verbindung), die Startseite sprang
+    # von der Rohfassung ins endgueltige Layout (Lighthouse Desktop CLS 0,53, QA 03.12.2026 abends). Das Skript setzt sie weiter (idempotent).
+    html = once(html, "<body>", '<body class="clarity-page visual-arc subscription-quiet" data-logo="arc">', "Seitenklassen im body")
     if os.environ.get("IT_TESTUMGEBUNG") == "1":  # Testumgebung (DEC-020): Band oben, nicht indexieren
         html = html.replace("<head>\n", '<head>\n<meta name="robots" content="noindex, nofollow">\n', 1)
         html = re.sub(r"(<body[^>]*>)", r'\1<div class="test-band" role="note" style="position:sticky;top:0;z-index:9999;background:#a24524;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;letter-spacing:.4px">TESTUMGEBUNG – keine echten Zahlungen</div>', html, count=1)

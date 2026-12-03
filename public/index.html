@@ -945,7 +945,7 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
 
 </style>
 </head>
-<body>
+<body class="clarity-page visual-arc subscription-quiet" data-logo="arc">
 <div class="app">
  <header class="app-header">
   <a class="wordmark" href="/" data-start-knopf aria-label="InvestTimer – zur Startseite"><svg data-brand-symbol viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 34a18 18 0 0 1 36 0"/><path d="m24 34-8-13"/><circle cx="24" cy="34" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18.4" r="3.1" fill="currentColor" stroke="none"/></svg><span>Invest<span class="brand-timer">Timer</span></span></a>
@@ -3153,7 +3153,7 @@ const KA={de:{
 }};
 const ka=k=>(KA[document.documentElement.lang==='en'?'en':'de'][k])||k;
 const angemeldet=()=>!!(IT.member&&(IT.session||(IT.emailVonSitzung&&IT.emailVonSitzung())));
-const VERSION={"v": "2026.12.03-2047", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
+const VERSION={"v": "2026.12.03-2126", "d": "03.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
 const zustand={nutzer:null,alarme:null,konto:null,meldung:'',meldungOk:false,laedt:false};
 const sicht=document.createElement('section');sicht.id='konto-ansicht';sicht.className='konto-ansicht';sicht.hidden=true;sicht.setAttribute('aria-labelledby','konto-ansicht-titel');
 ($('#ki-ansicht')||$('.app-header'))?.after(sicht);
