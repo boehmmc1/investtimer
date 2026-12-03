@@ -664,16 +664,22 @@ def _it_aktuell_neu():
 def _it_aktuell_roh():
     """Aktueller Wert als fertige JSON-Antwort, 30 s zwischengespeichert; nur ein Thread rechnet neu (Belastbarkeit 20.11.2026).
     Lasttest 03.12.2026: beim Ablauf warteten alle Anfragen auf die Neuberechnung (p95 1,3 s). Jetzt: ist der Stand hoechstens
-    5 Min. alt, bekommen alle anderen Anfragen sofort den bisherigen Stand, nur eine Anfrage rechnet neu (stale-while-revalidate)."""
+    5 Min. alt, bekommen alle Anfragen sofort den bisherigen Stand, ein Hintergrund-Thread rechnet neu (stale-while-revalidate)."""
     alter = time.time() - _it_ak["t"]
     if _it_ak["roh"] is not None and alter < 30:
         return _it_ak["roh"]
     if _it_ak["roh"] is not None and alter < 300:
+        # Neuberechnung (ca. 1,4 s, Lasttest nachher2) im Hintergrund; diese Anfrage bekommt sofort den bisherigen Stand
         if _it_ak_sperre.acquire(blocking=False):
+            def _hintergrund():
+                try:
+                    if time.time() - _it_ak["t"] >= 30:
+                        _it_aktuell_neu()
+                finally:
+                    _it_ak_sperre.release()
             try:
-                if time.time() - _it_ak["t"] >= 30:
-                    _it_aktuell_neu()
-            finally:
+                __import__("threading").Thread(target=_hintergrund, daemon=True, name="it-aktuell").start()
+            except Exception:
                 _it_ak_sperre.release()
         return _it_ak["roh"]
     with _it_ak_sperre:
