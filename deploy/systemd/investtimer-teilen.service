@@ -7,4 +7,5 @@ Type=oneshot
 Nice=15
 IOSchedulingClass=idle
 CPUWeight=20
-ExecStart=/usr/bin/python3 /var/www/investtimer/server/teilen_bilder.py
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Teilen-Bilder" --umgebung live --max 600 -- /usr/bin/python3 /var/www/investtimer/server/teilen_bilder.py
+TimeoutStartSec=720

@@ -3,4 +3,5 @@ Description=InvestTimer: S&P 500 Tagesschluss fuer den Verlaufsvergleich holen
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /var/www/investtimer/historie/holen.py SPX
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Historie holen" --umgebung live --max 600 -- /usr/bin/python3 /var/www/investtimer/historie/holen.py SPX
+TimeoutStartSec=720

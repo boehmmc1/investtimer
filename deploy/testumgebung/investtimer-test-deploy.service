@@ -4,4 +4,5 @@ Description=InvestTimer Testumgebung: Branch test holen und bauen
 [Service]
 Type=oneshot
 Nice=10
-ExecStart=/var/www/investtimer-test/deploy/testumgebung/auto-deploy-test.sh
+ExecStart=/usr/bin/python3 /var/www/investtimer-test/deploy/zeitgrenze.py --name "Deploy test" --umgebung test --max 600 -- /var/www/investtimer-test/deploy/testumgebung/auto-deploy-test.sh
+TimeoutStartSec=720

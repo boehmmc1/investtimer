@@ -97,14 +97,14 @@ async def konto_oeffnen(pg):
     await pg.wait_for_selector("#konto-dialog[open]", timeout=20000)
 
 
-async def werkzeug(pg, aktion, erwartet, warten=300000):
+async def werkzeug(pg, aktion, erwartet, warten=90000):  # Abbruchregel E-21: Testschritt hoechstens 90 s
     await pg.wait_for_selector("#konto-dialog [data-tw=%s]" % aktion, timeout=30000)
     await pg.click("#konto-dialog [data-tw=%s]" % aktion)
     await pg.wait_for_function("e=>(document.querySelector('#tw-meldung')?.textContent||'').includes(e)", arg=erwartet, timeout=warten)
 
 
 def mail(k, betreff, nach, tag):
-    ok, ev = ai.zugestellt(k["email"], betreff, nach, warten=120)
+    ok, ev = ai.zugestellt(k["email"], betreff, nach, warten=90)
     pruefe(ok, f"{tag}: Mail '{betreff}' an {k['email']} zugestellt", ev)
     return ok
 
@@ -202,7 +202,7 @@ async def ablauf_n(b, tag):
         mail(k, "Kündigungsbestätigung", t_k, tag)
         # Zuruecksetzen, neues Abo, Widerruf ohne Login
         await konto_oeffnen(pg)
-        await werkzeug(pg, "zuruecksetzen", "zurückgesetzt", 120000)
+        await werkzeug(pg, "zuruecksetzen", "zurückgesetzt")
         await pg.goto(TEST + "/bestellen.html?tarif=monatlich", wait_until="networkidle")
         await pg.wait_for_selector("#bestellen:not([disabled])", timeout=30000)
         t_b2 = time.time()
@@ -263,7 +263,7 @@ async def ablauf_j(b, tag):
         await werkzeug(pg, "testphase_beenden", "Testphase beendet")
         mail(k, "Zahlung erhalten", t_z, tag)
         t_j = time.time()
-        await werkzeug(pg, "jahr", "Ein Jahr vorgespult")
+        await werkzeug(pg, "jahr", "Ein Jahr vorgespult", 300000)  # Ausnahme E-21: 7 Test-Clock-Schritte, ueblich ca. 100 s
         mail(k, "Zahlung erhalten", t_j, tag)
         t_k = time.time()
         await pg.click("#abo-kuendigen")
@@ -286,7 +286,7 @@ async def ablauf_j(b, tag):
                 break
             time.sleep(10)
         pruefe(bool(erst), f"{tag}: Teilerstattung in Stripe nach Vertragsende (Cent)", erst)
-        await werkzeug(pg, "zuruecksetzen", "zurückgesetzt", 120000)
+        await werkzeug(pg, "zuruecksetzen", "zurückgesetzt")
         await pg.click("#konto-dialog .konto-loeschen summary")
         await pg.fill("#loeschen-wort", "löschen")
         t_l = time.time()
@@ -354,6 +354,7 @@ async def main():
                 await {"N": ablauf_n, "J": ablauf_j, "F": ablauf_f}[a](b, tag)
             except Exception as x:
                 pruefe(False, f"{tag}: Ablauf abgebrochen", "%s: %s" % (type(x).__name__, str(x)[:300]))
+                await e.bildschirmfoto(b, tag)
             finally:
                 await b.close()
                 testlauf.chrome_aufraeumen() if hasattr(testlauf, "chrome_aufraeumen") else None

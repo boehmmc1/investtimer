@@ -3,4 +3,5 @@ Description=InvestTimer Testumgebung: Erinnerung 7 Tage vor Ende der Testphase, 
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/curl -fsS -X POST http://127.0.0.1:8101/v1/investtimer/abo/erinnerungen
+ExecStart=/usr/bin/python3 /var/www/investtimer-test/deploy/zeitgrenze.py --name "Abo-Erinnerungen" --umgebung test --max 600 -- /usr/bin/curl -fsS -X POST http://127.0.0.1:8101/v1/investtimer/abo/erinnerungen
+TimeoutStartSec=720

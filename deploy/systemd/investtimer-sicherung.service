@@ -3,4 +3,5 @@ Description=InvestTimer: Datensicherung (Konten, Alarme, Verlauf)
 
 [Service]
 Type=oneshot
-ExecStart=/var/www/investtimer/server/sichern.sh
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Datensicherung" --umgebung live --max 600 -- /var/www/investtimer/server/sichern.sh
+TimeoutStartSec=720

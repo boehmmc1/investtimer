@@ -15,7 +15,18 @@ def exklusiv():
     if _halter:
         return
     _halter = open(TEST_LOCK, 'w')
-    fcntl.flock(_halter, fcntl.LOCK_EX)
+    ende, gemeldet = time.time() + 3600, 0  # Abbruchregel E-21: hoechstens 60 Min. auf einen anderen Testlauf warten
+    while True:
+        try:
+            fcntl.flock(_halter, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.time() > ende:
+                raise TimeoutError("Testsperre seit 60 Min. belegt (anderer Testlauf haengt?)")
+            if time.time() - gemeldet > 300:
+                print("warte auf Testsperre (anderer Testlauf) ...", flush=True)
+                gemeldet = time.time()
+            time.sleep(10)
 
 
 def scraper_aktiv():
@@ -32,10 +43,16 @@ def scraper_aktiv():
 
 def warten_auf_ruhe(dauer_min=4):
     """Wartet, bis der Scraper nicht laeuft und in den naechsten dauer_min Minuten keiner startet (Cron :00 und :30)."""
+    ende, gemeldet = time.time() + 1800, 0  # Abbruchregel E-21: hoechstens 30 Min. warten, Lebenszeichen alle 5 Min.
     while True:
         m = time.localtime().tm_min % 30
         if not scraper_aktiv() and m <= 30 - dauer_min - 1 and m >= 6:
             return
+        if time.time() > ende:
+            raise TimeoutError("kein ruhiges Zeitfenster in 30 Min. (Scraper laeuft durchgehend?)")
+        if time.time() - gemeldet > 300:
+            print("warte auf Scraper-freies Fenster (%d Min.) ..." % dauer_min, flush=True)
+            gemeldet = time.time()
         time.sleep(15)
 
 

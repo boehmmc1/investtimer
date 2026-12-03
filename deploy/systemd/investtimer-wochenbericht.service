@@ -3,4 +3,5 @@ Description=InvestTimer: Wochenzahlen per Mail an info@investtimer.net
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /var/www/investtimer/server/statistik.py --woche
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Wochenbericht" --umgebung live --max 600 -- /usr/bin/python3 /var/www/investtimer/server/statistik.py --woche
+TimeoutStartSec=720
