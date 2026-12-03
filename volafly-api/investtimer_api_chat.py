@@ -649,22 +649,43 @@ _it_ak = {"t": 0.0, "roh": None}
 _it_ak_sperre = __import__("threading").Lock()
 
 
+def _it_aktuell_neu():
+    """Wert neu berechnen und zwischenspeichern; bei Fehler bleibt der letzte gute Stand."""
+    try:
+        get_current_indicators()
+        daten = marktstress.payload_from_rows(_cache["haupt"], _cache.get("stress_cfg"))
+    except Exception as e:
+        print(f"[investtimer] aktuell: {type(e).__name__}", flush=True)
+        return
+    daten["berechnetUm"] = _it_berechnet_um()
+    _it_ak.update(t=time.time(), roh=json.dumps(daten, ensure_ascii=False).encode())
+
+
 def _it_aktuell_roh():
-    """Aktueller Wert als fertige JSON-Antwort, 30 s zwischengespeichert; nur ein Thread rechnet neu (Belastbarkeit 20.11.2026)."""
-    if _it_ak["roh"] is not None and time.time() - _it_ak["t"] < 30:
+    """Aktueller Wert als fertige JSON-Antwort, 30 s zwischengespeichert; nur ein Thread rechnet neu (Belastbarkeit 20.11.2026).
+    Lasttest 03.12.2026: beim Ablauf warteten alle Anfragen auf die Neuberechnung (p95 1,3 s). Jetzt: ist der Stand hoechstens
+    5 Min. alt, bekommen alle Anfragen sofort den bisherigen Stand, ein Hintergrund-Thread rechnet neu (stale-while-revalidate)."""
+    alter = time.time() - _it_ak["t"]
+    if _it_ak["roh"] is not None and alter < 30:
+        return _it_ak["roh"]
+    if _it_ak["roh"] is not None and alter < 300:
+        # Neuberechnung (ca. 1,4 s, Lasttest nachher2) im Hintergrund; diese Anfrage bekommt sofort den bisherigen Stand
+        if _it_ak_sperre.acquire(blocking=False):
+            def _hintergrund():
+                try:
+                    if time.time() - _it_ak["t"] >= 30:
+                        _it_aktuell_neu()
+                finally:
+                    _it_ak_sperre.release()
+            try:
+                __import__("threading").Thread(target=_hintergrund, daemon=True, name="it-aktuell").start()
+            except Exception:
+                _it_ak_sperre.release()
         return _it_ak["roh"]
     with _it_ak_sperre:
-        if _it_ak["roh"] is not None and time.time() - _it_ak["t"] < 30:
-            return _it_ak["roh"]
-        try:
-            get_current_indicators()
-            daten = marktstress.payload_from_rows(_cache["haupt"], _cache.get("stress_cfg"))
-        except Exception as e:
-            print(f"[investtimer] aktuell: {type(e).__name__}", flush=True)
-            return _it_ak["roh"]   # letzter guter Stand, sonst None
-        daten["berechnetUm"] = _it_berechnet_um()
-        _it_ak.update(t=time.time(), roh=json.dumps(daten, ensure_ascii=False).encode())
-        return _it_ak["roh"]
+        if _it_ak["roh"] is None or time.time() - _it_ak["t"] >= 30:
+            _it_aktuell_neu()
+        return _it_ak["roh"]   # letzter guter Stand, sonst None
 
 
 _it_bu = {"t": 0.0, "wert": None}
