@@ -9,11 +9,34 @@ TEST_LOCK = '/tmp/investtimer-browsertest.lock'
 _halter = None
 
 
+def nachrangig():
+    """Live hat Vorrang (Nachtrag 03.12.2026 abends): Testprozess samt Browsern mit niedriger CPU- und Platten-Prioritaet."""
+    try:
+        if os.nice(0) < 10:
+            os.nice(10 - os.nice(0))
+        subprocess.run(['ionice', '-c2', '-n7', '-p', str(os.getpid())], capture_output=True, timeout=5)
+    except Exception:
+        pass
+
+
+NACHT_UTC = (21, 6)  # schwere Testlaeufe nur 21:00-06:00 UTC (22-07 Uhr deutscher Winterzeit)
+
+
+def nur_nachts(name):
+    """Schwere Laeufe (E2E, Abhakliste, alle QA-Bloecke, Lasttest) tagsueber nicht starten, ausser IT_TAGSUEBER=1.
+    Server-Last 03.12.2026 14:12 UTC 102 % je Kern durch Testlaeufe; live hat Vorrang."""
+    h = time.gmtime().tm_hour
+    if (NACHT_UTC[1] <= h < NACHT_UTC[0]) and os.environ.get('IT_TAGSUEBER') != '1':
+        raise SystemExit('%s: schwerer Testlauf nur nachts (%02d:00-%02d:00 UTC), jetzt %02d Uhr UTC - verschoben (IT_TAGSUEBER=1 erzwingt)'
+                         % (name, NACHT_UTC[0], NACHT_UTC[1], h))
+
+
 def exklusiv():
     """Sperre fuer den ganzen Lauf; wartet, falls schon ein Testlauf laeuft."""
     global _halter
     if _halter:
         return
+    nachrangig()
     _halter = open(TEST_LOCK, 'w')
     ende, gemeldet = time.time() + 3600, 0  # Abbruchregel E-21: hoechstens 60 Min. auf einen anderen Testlauf warten
     while True:
@@ -41,12 +64,47 @@ def scraper_aktiv():
         return False
 
 
+DAUER_DATEI = os.environ.get('IT_TESTDAUER', '/var/lib/investtimer/testdauer.json')
+
+
+def dauer_erwartet(name, std_s=180):
+    """Gemessene Dauer eines Tests in Sekunden (gleitender Mittelwert der letzten Laeufe), sonst std_s."""
+    import json
+    try:
+        with open(DAUER_DATEI) as f:
+            return float(json.load(f).get(name, std_s))
+    except (OSError, ValueError):
+        return std_s
+
+
+def dauer_merken(name, sekunden):
+    import json
+    try:
+        with open(DAUER_DATEI) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    alt = d.get(name)
+    d[name] = round(sekunden if alt is None else 0.5 * alt + 0.5 * sekunden, 1)
+    try:
+        os.makedirs(os.path.dirname(DAUER_DATEI), exist_ok=True)
+        with open(DAUER_DATEI + '.tmp', 'w') as f:
+            json.dump(d, f, indent=1, sort_keys=True)
+        os.replace(DAUER_DATEI + '.tmp', DAUER_DATEI)
+    except OSError:
+        pass
+
+
 def warten_auf_ruhe(dauer_min=4):
-    """Wartet, bis der Scraper nicht laeuft und in den naechsten dauer_min Minuten keiner startet (Cron :00 und :30)."""
+    """Wartet, bis der Scraper nicht laeuft und der naechste Scraper-Start (Cron :00 und :30, Lauf ca. 4 Min. unter Sperre)
+    erst nach dauer_min Minuten kommt. Nachtrag 03.12.2026 abends: statt fester Fenster (Minute 6-25 und 4 Min. Puffer je Test)
+    zaehlt die Sperre des Scrapers und die gemessene Dauer des naechsten Tests - kurze Tests laufen ohne Wartezeit durch."""
+    dauer_min = min(dauer_min, 25)  # laengere Laeufe passen nie ganz zwischen zwei Starts: dann direkt nach dem Scraper beginnen
     ende, gemeldet = time.time() + 1800, 0  # Abbruchregel E-21: hoechstens 30 Min. warten, Lebenszeichen alle 5 Min.
     while True:
-        m = time.localtime().tm_min % 30
-        if not scraper_aktiv() and m <= 30 - dauer_min - 1 and m >= 6:
+        lt = time.localtime()
+        rest = 30 - (lt.tm_min % 30) - lt.tm_sec / 60.0  # Minuten bis zum naechsten Scraper-Start
+        if not scraper_aktiv() and lt.tm_min % 30 >= 1 and rest > dauer_min + 0.5:
             return
         if time.time() > ende:
             raise TimeoutError("kein ruhiges Zeitfenster in 30 Min. (Scraper laeuft durchgehend?)")

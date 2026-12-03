@@ -175,6 +175,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 {'id': 2, 'richtung': 'unter', 'schwelle': 50, 'aktiv': True, 'scharf': False, 'kanal': 'email'},
                 {'id': 3, 'richtung': 'unter', 'schwelle': 30, 'aktiv': False, 'scharf': True, 'kanal': 'beide'}],
                 'geraete': 0, 'max': 5, 'vapid': 'BNrcZE0FOPtHxiqv0ALj', 'email': EMAIL})
+        if pfad in ('/', '/index.html'):
+            # Testumgebungs-Build: das rote Band oben ist kein Teil des Produkts und verschiebt alle Lagepruefungen (QA 03.12.2026)
+            html = (PUBLIC / 'index.html').read_text(encoding='utf-8')
+            ohne = re.sub(r'<div class="test-band"[^>]*>[^<]*</div>', '', html, count=1)
+            if ohne != html:
+                roh = ohne.encode('utf-8')
+                self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.send_header('Cache-Control', 'no-cache'); self.send_header('Content-Length', str(len(roh))); self.end_headers()
+                self.wfile.write(roh); return
         return super().do_GET()
 
     def _alarm(self, f, *a):
@@ -224,6 +233,43 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     do_PATCH = do_POST
     do_DELETE = do_POST
+
+
+def _browser_teilen():
+    """Ein Browser je Engine und Startoptionen fuer den ganzen Test (Nachtrag 03.12.2026 abends: keine doppelten Browserstarts).
+    Viele Tests starten je Geraet/Zustand einen neuen Browser; Kontexte sind voneinander getrennt, ein Start je Engine genuegt.
+    browser.close() schliesst dann nur die Kontexte dieses Abschnitts; der Browser endet mit dem Playwright-Lauf."""
+    try:
+        from playwright.async_api import BrowserType
+    except ImportError:
+        return
+    if getattr(BrowserType, '_it_geteilt', False):
+        return
+    original = BrowserType.launch
+    vorrat = {}
+
+    async def launch(self, *a, **kw):
+        schluessel = (self.name, repr(a), json.dumps(kw, sort_keys=True, default=str))
+        b = vorrat.get(schluessel)
+        if b is not None and b.is_connected():
+            return b
+        b = await original(self, *a, **kw)
+
+        async def schliessen(*_a, **_k):
+            for c in list(b.contexts):
+                try:
+                    await c.close()
+                except Exception:
+                    pass
+        b.close = schliessen
+        vorrat[schluessel] = b
+        return b
+    BrowserType.launch = launch
+    BrowserType._it_geteilt = True
+
+
+if os.environ.get('IT_BROWSER_EINZELN') != '1':
+    _browser_teilen()
 
 
 def starten(verzeichnis=PUBLIC, port=0):

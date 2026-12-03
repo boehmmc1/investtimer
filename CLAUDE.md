@@ -39,6 +39,8 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
 - Lange Läufe immer über den Wächter starten: `python3 deploy/zeitgrenze.py --name "<Schritt>" --umgebung test|live --max <s> [--log DATEI] [--bild ORDNER] -- <befehl>`
   (E2E: `--max 1800 --bild /var/lib/investtimer/abbruch/bilder`). Bricht nur die eigene Prozessgruppe ab, sichert die letzten Logzeilen,
   schickt „[ABBRUCH] P1 live: …“ / „[ABBRUCH] P2 test: …“ an info@ (gleicher Schritt max. 1 Mail/Stunde, Rest gebündelt, stündlich nachgeschickt).
+- Testmails auf test gehen in die Mail-Senke (`/var/lib/investtimer-test/mailsenke`), echte Mails nur mit `tools/mail_echt.py freigeben` (ein Echtlauf je UTC-Tag, E-24).
+- Schwere Testläufe nur 21:00–06:00 UTC, Testprozesse nachrangig (E-25).
 - Der Wächter beendet den ganzen Prozessbaum (auch Kinder mit eigener Sitzung); `testlauf.chrome_aufraeumen()` nur verwaiste Test-Chromes (E-23).
 - Eigene Warteschleifen: immer `timeout` davor, nie `while pgrep -f "<muster>"` (findet die eigene Shell-Zeile, die genau das Muster enthält,
   und wartet ewig). Stattdessen PID merken und `timeout 1800 tail --pid=<PID> -f /dev/null` oder auf eine Ergebnisdatei warten.
@@ -68,7 +70,7 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
   `/opt/investtimer-push` (pywebpush), läuft als ExecStartPost von `investtimer-data.service`
   (Drop-in `deploy/systemd/investtimer-data-push.conf`). VAPID-Schlüssel `/root/.investtimer/vapid-*`.
   Push-Test im Browser nur mit festem Profil und Bildschirm: `xvfb-run` + `launch_persistent_context`.
-- Prüfen: `tools/check_mobile.py` mit Playwright-Python (UI-Testreihe `tests/ui/`, nachgespielte API `tests/ui/harness.py`, `--voll` = 9 Größen) und `deploy/supabase_test.py` (Anmeldung echt). Nach jedem Deploy `deploy/funktionscheck.sh --ki`.
+- Prüfen: `tools/check_mobile.py` mit Playwright-Python (UI-Testreihe `tests/ui/`, nachgespielte API `tests/ui/harness.py`, `--voll` = 9 Größen) – immer über den Wächter: `deploy/zeitgrenze.py --name "check_mobile vor Push" --umgebung test --max 5400 -- <venv-python> -u tools/check_mobile.py` (gemessen 03.12.2026: ca. 30 Min., Grenze = 3×; Dauern je Test in `/var/lib/investtimer/testdauer.json`) und `deploy/supabase_test.py` (Anmeldung echt). Nach jedem Deploy `deploy/funktionscheck.sh --ki`.
 - Konto/Premium/Abo: `volafly-api/investtimer_konto.py` (SQLite `/var/lib/investtimer/konto.db`), API-Block
   `volafly-api/investtimer_api_konto.py` (in `volafly_chat.py` vor `/health` eingefuegt), Dialog `tools/konto.js`.
   Schalter in `/root/volafly-chat/.env`: `IT_PREMIUM_PFLICHT`, `IT_PAYWALL`, `IT_ZAHLUNG_LIVE` (alle aus, nur mit Michels

@@ -8,6 +8,7 @@ from playwright.async_api import async_playwright
 SHOT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 PRUEF = (Path(__file__).parent / 'pruefen.js').read_text()
 fehler = []
+TEST_BUILD = 'class="test-band"' in (Path(__file__).resolve().parent.parent.parent / 'public' / 'index.html').read_text(encoding='utf-8')
 def pruefe(bed, text):
     print(('ok   ' if bed else 'FEHL ') + text)
     if not bed: fehler.append(text)
@@ -26,7 +27,9 @@ async def main():
                 await pg.evaluate("location.hash='konto'"); await pg.wait_for_timeout(500)
                 await pg.click('[data-konto=faq]'); await pg.wait_for_timeout(500)
                 r = await pg.evaluate("({hash:location.hash,n:document.querySelectorAll('.faq-frage').length,offen:document.querySelectorAll('.faq-antwort:not([hidden])').length,titel:document.title})")
-                pruefe(r['hash'] == '#faq' and r['n'] == 12 and r['offen'] == 1 and ('Häufige Fragen' in r['titel'] or 'FAQ' in r['titel']), f'FAQ {w} {sp}: {r}')
+                # Testumgebungs-Build (IT_PAYWALL): 4 Abo-Fragen mehr (Preis, Testphase, Kuendigen, Widerruf) - live 12
+                abo_faq = TEST_BUILD
+                pruefe(r['hash'] == '#faq' and r['n'] == (16 if abo_faq else 12) and r['offen'] == 1 and ('Häufige Fragen' in r['titel'] or 'FAQ' in r['titel']), f'FAQ {w} {sp}: {r}')
                 b = await pg.evaluate(PRUEF, {'bereich': 'oben'})
                 pruefe(not b, f'FAQ {w} {sp}: nichts abgeschnitten/ueberdeckt {b[:3]}')
                 if SHOT and sp == 'de' and w != 1280: await pg.screenshot(path=str(SHOT / f'faq_{w}_erste_offen.png'))
@@ -37,7 +40,7 @@ async def main():
                 pruefe(await pg.evaluate("document.querySelectorAll('.faq-antwort:not([hidden])').length") == 0, f'FAQ {w} {sp}: zuklappen')
                 if SHOT and sp == 'de': await pg.screenshot(path=str(SHOT / f'faq_{w}_zu.png'), full_page=True)
                 t = await pg.evaluate("document.querySelector('#faq-ansicht').innerText")
-                for k in ('VIX', 'S&P', '%', 'Gewicht', 'kostet', 'Testphase', 'Widerruf'):
+                for k in ('VIX', 'S&P', '%', 'Gewicht') + (() if abo_faq else ('kostet', 'Testphase', 'Widerruf')):
                     pruefe(k not in t, f'FAQ {w} {sp}: kein "{k}"')
                 pruefe(not js, f'FAQ {w} {sp}: keine JS-Fehler {js}')
                 await ctx.close()
