@@ -54,7 +54,8 @@ cp "$ENVD" "$D/env.bak"; chmod 600 "$D/env.bak"
 python3 - "$ENVD" <<'EOF'
 import sys
 p = sys.argv[1]; z = open(p).read().splitlines()
-neu = {"IT_KI_TAG": "100000", "IT_KI_IP_TAG": "100000", "IT_KI_KOSTEN_TAG_EUR": "100000", "IT_KI_KOSTEN_MONAT_EUR": "100000"}
+neu = {"IT_KI_TAG": "100000", "IT_KI_IP_TAG": "100000", "IT_KI_KOSTEN_TAG_EUR": "100000", "IT_KI_KOSTEN_MONAT_EUR": "100000",
+       "INVESTTIMER_CHAT_TAGESLIMIT": "100000"}  # Gesamtgrenze wird aus .env gelesen (_it_zahl), nicht aus dem Drop-in (Lauf 03.12. nachher: 280x 429 "gesamt")
 z = [l for l in z if l.split("=", 1)[0] not in neu] + ["%s=%s" % kv for kv in neu.items()]
 open(p, "w").write("\n".join(z) + "\n")
 EOF
