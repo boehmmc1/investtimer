@@ -172,7 +172,7 @@ function angebotZeigen(){const a=angebot;$('#abo-name').textContent=t(tarif);
  $('#heute').textContent=t('heute').replace('{heute}',euro(a.heuteCent));$('#ab').textContent=t(tarif==='monatlich'?'abMonat':'abJahr').replace('{datum}',datum(a.ersteAbbuchung));
  $('#satz').textContent=(sprache==='en'?a.satzEn:a.satz)+(a.testErlaubt?'':' '+t('testGenutzt'));$('#ust').textContent=t(a.kleinunternehmer?'ustKlein':'ustInkl')}
 async function bestellung(){zeige('#laedt');
- try{angebot=await api('abo/bestellung',{tarif,code:q.get('code')||''});angebot._basis=angebot.ersteAbbuchung-(angebot.testTage||0)*86400}
+ try{angebot=await api('abo/bestellung',{tarif,code:q.get('code')||''});angebot._basis=angebot.ersteAbbuchung-(angebot.testTage||0)*86400;email=email||angebot.email||''}
  catch(x){if(x==='login'){zeige('#schritt-konto');$('#mail').focus();return}
   if(x.code==='schon_premium'){location.href='/#konto';return}
   zeige('#schritt-bestellen');$('#f-bestellen').textContent=t('f_'+x.code)!=='f_'+x.code?t('f_'+x.code):t('f_allgemein');return}
@@ -198,12 +198,12 @@ function neuRechnen(){/* Datum der ersten Abbuchung bei 30 bzw. 60 Tagen (Server
  angebotZeigen()}
 $('#partner').addEventListener('change',codePruefen);$('#partner').addEventListener('blur',codePruefen);
 $('#bestellen').onclick=async()=>{const b=$('#bestellen'),f=$('#f-bestellen');f.textContent='';b.disabled=true;$('#abbrechen').disabled=true;
- try{const {error}=await stripe.confirmSetup({elements,redirect:'if_required',confirmParams:{return_url:location.href,payment_method_data:{billing_details:{email:email||undefined}}}});
+ try{const {error}=await stripe.confirmSetup({elements,redirect:'if_required',confirmParams:{return_url:location.href,payment_method_data:{billing_details:{email:email||angebot.email}}}});
   if(error)throw {code:'zahlung',msg:error.message};
   let d=await api('abo/bestellung/abschliessen',{setupIntent:angebot.setupIntent,code:codeOk||''});
   if(d.aktion){const r=await stripe.handleNextAction({clientSecret:d.aktion});if(r.error)throw {code:'zahlung',msg:r.error.message};d=await api('abo/bestellung/abschliessen',{setupIntent:angebot.setupIntent,code:codeOk||''})}
   fertigZeigen(d)}
- catch(x){f.textContent=x.msg||(t('f_'+x.code)!=='f_'+x.code?t('f_'+x.code):t('f_allgemein'));b.disabled=false;$('#abbrechen').disabled=false}};
+ catch(x){if(!x||!x.code)console.error('Bestellung:',x);f.textContent=x.msg||(t('f_'+x.code)!=='f_'+x.code?t('f_'+x.code):t('f_allgemein'));b.disabled=false;$('#abbrechen').disabled=false}};
 function fertigZeigen(d){fertig=true;$('#f-abo').textContent=t(d.tarif||tarif)+' · '+euro(d.betragCent)+(sprache==='en'?(d.tarif==='monatlich'?' / month':' / year'):(d.tarif==='monatlich'?' / Monat':' / Jahr'));
  $('#f-test').textContent=d.testBis?datum(d.testBis):'—';$('#f-test-l').hidden=$('#f-test').hidden=!d.testBis;$('#f-erste').textContent=d.ersteAbbuchung?datum(d.ersteAbbuchung):'—';
  zeige('#schritt-fertig');$('#schritt-fertig').focus();history.replaceState(null,'','/bestellen.html?fertig=1')}

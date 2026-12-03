@@ -61,6 +61,7 @@ async def seite(b, w, h):
     ctx = await b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 500 else 1, is_mobile=w < 500, has_touch=w < 500,
                               locale="de-DE", timezone_id="Europe/Berlin")
     pg = await ctx.new_page()
+    pg.set_default_timeout(90000)  # Abbruchregel E-21: kein Testschritt ueber 90 s
     fehler = []
     # Erwartet: 403 "premium" fuer Wert/Verlauf/Teilen beim kostenlosen Konto (N2) - der Browser meldet das als Ressourcenfehler
     erwartet = ("/api/aktuell", "/api/historie", "/api/teilen/stand")
@@ -70,6 +71,22 @@ async def seite(b, w, h):
           and "Failed to load resource" not in m.text else None)
     pg.on("pageerror", lambda e: fehler.append(str(e)))
     return ctx, pg, fehler
+
+
+BILDER = Path(os.environ.get("IT_ABBRUCH_BILDER", "/var/lib/investtimer/abbruch/bilder"))
+
+
+async def bildschirmfoto(b, tag):
+    """Abbruchregel E-21: bei Abbruch Bildschirmfoto aller offenen Seiten sichern (fuer Mail/Bericht)."""
+    try:
+        BILDER.mkdir(parents=True, exist_ok=True)
+        for c in b.contexts:
+            for i, pg in enumerate(c.pages):
+                pfad = BILDER / ("%s-%s-%d.png" % (time.strftime("%Y%m%d-%H%M%S"), "".join(x if x.isalnum() else "-" for x in tag), i))
+                await pg.screenshot(path=str(pfad), full_page=True, timeout=15000)
+                print("Bildschirmfoto: %s (%s)" % (pfad, pg.url), flush=True)
+    except Exception as x:
+        print("Bildschirmfoto nicht moeglich: %s" % x, flush=True)
 
 
 async def premium_dialog(pg, tag):
@@ -176,6 +193,13 @@ async def lauf_groesse(p, w, h, name, voll):
         elif voll:
             blockiert(f"{tag}: bestellen mit 4242, Bestaetigungsseite und -mail, Testphase/Abbuchung, Kuendigung, Widerruf (Browser)")
         pruefe(not fehler, f"{tag}: keine Konsolenfehler", fehler[:3])
+    except Exception as x:  # Abbruchregel E-21: Fehler festhalten, Bild sichern, mit der naechsten Groesse weitermachen
+        pruefe(False, f"{tag}: Ablauf abgebrochen", "%s: %s" % (type(x).__name__, str(x).splitlines()[0][:300]))
+        try:
+            pruefe(False, f"{tag}: Meldung auf der Seite", (await pg.inner_text("#f-bestellen", timeout=2000)) if "bestellen" in pg.url else pg.url)
+        except Exception:
+            pass
+        await bildschirmfoto(b, tag)
     finally:
         await ctx.close()
         await b.close()
@@ -205,7 +229,7 @@ async def vollstaendig(pg, tag, k):
     await pg.evaluate("()=>InvestTimer.oeffneKonto(null,'konto')")
     await pg.wait_for_selector("#konto-dialog [data-tw=testphase_beenden]", timeout=20000)
     await pg.click("[data-tw=testphase_beenden]")
-    await pg.wait_for_function("()=>/Testphase beendet/.test(document.querySelector('#tw-meldung')?.textContent||'')", timeout=300000)
+    await pg.wait_for_function("()=>/Testphase beendet/.test(document.querySelector('#tw-meldung')?.textContent||'')", timeout=90000)
     pruefe((ai.stand(k) or {}).get("status") == "aktiv", f"{tag}: Testphase per Test Clock beendet, aktiv")
     ok, ev = ai.zugestellt(k["email"], "Zahlung erhalten", t_z)
     pruefe(ok, f"{tag}: erste Abbuchung, Mail zugestellt", ev)
