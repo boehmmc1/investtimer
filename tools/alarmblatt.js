@@ -190,6 +190,8 @@ async function pushPruefen(){
 }
 async function speichern(knopf){
  const z=zustand;if(voll(z.richtung)){z.fehler='';renderBlatt('.blatt-hinweis');return}
+ /* kostenloses Konto mit seinem einen Alarm: gleich der Premium-Dialog mit Hinweis, ohne abgelehnte Anfrage (Server prueft trotzdem) */
+ if(!z.alarm&&IT.premiumSperre&&IT.kostenlosAn&&((daten&&daten.alarme)||[]).length>=1){zu();IT.oeffneKonto&&IT.oeffneKonto(null,'paywall',false,'grundAlarmFrei');return}
  const kanal=z.push&&z.email?'beide':z.email?'email':'push';knopf.disabled=true;knopf.classList.add('laedt');
  try{
   const body={richtung:z.richtung,schwelle:z.schwelle,kanal,sprache:document.documentElement.lang};
