@@ -85,7 +85,9 @@ except (OSError, ValueError):
 text = "\n".join(aus) + "\n"
 (ordner / "kurzbericht.md").write_text(text)
 print(text)
-if "--mail" in sys.argv:
+if "--mail" in sys.argv and os.environ.get("QA_MAIL_TROCKEN") == "1":  # Probelauf: Bericht nur schreiben
+    print("(trocken) Kurzbericht nicht verschickt:", ordner / "kurzbericht.md")
+elif "--mail" in sys.argv:
     key = open("/root/.investtimer/resend-key").read().strip()
     ampel = {0: "grün", 2: "gelb", 3: "rot"}[gesamt]
     req = urllib.request.Request("https://api.resend.com/emails", method="POST",

@@ -70,6 +70,7 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
   `/opt/investtimer-push` (pywebpush), läuft als ExecStartPost von `investtimer-data.service`
   (Drop-in `deploy/systemd/investtimer-data-push.conf`). VAPID-Schlüssel `/root/.investtimer/vapid-*`.
   Push-Test im Browser nur mit festem Profil und Bildschirm: `xvfb-run` + `launch_persistent_context`.
+- Nächtliche QA test (`tools/qa_testumgebung.sh`, 04:40 UTC): schreibt Schritte und alle 5 Min. einen Herzschlag in die Ausgabe (= Log des Wächters, sonst Abbruch nach 15 Min. Stille); nach einem Abbruch schickt `zeitgrenze.py --nach-abbruch` über `tests/qa/abbruch_bericht.py` den QA-Kurzbericht mit dem Stand je Block. Probelauf ohne Mails: `IT_ABBRUCH_TROCKEN=1 QA_MAIL_TROCKEN=1 QA_AUSGABE_ZIEL=… QA_AKTUELL=…`.
 - Prüfen: `tools/check_mobile.py` mit Playwright-Python (UI-Testreihe `tests/ui/`, nachgespielte API `tests/ui/harness.py`, `--voll` = 9 Größen) – immer über den Wächter: `deploy/zeitgrenze.py --name "check_mobile vor Push" --umgebung test --max 5400 -- <venv-python> -u tools/check_mobile.py` (gemessen 03.12.2026: ca. 30 Min., Grenze = 3×; Dauern je Test in `/var/lib/investtimer/testdauer.json`) und `deploy/supabase_test.py` (Anmeldung echt). Nach jedem Deploy `deploy/funktionscheck.sh --ki`.
 - Konto/Premium/Abo: `volafly-api/investtimer_konto.py` (SQLite `/var/lib/investtimer/konto.db`), API-Block
   `volafly-api/investtimer_api_konto.py` (in `volafly_chat.py` vor `/health` eingefuegt), Dialog `tools/konto.js`.

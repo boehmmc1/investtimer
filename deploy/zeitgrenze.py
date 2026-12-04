@@ -11,7 +11,7 @@ Gleicher Schritt hoechstens eine Mail je Stunde; was in der Sperrstunde abbricht
 gebuendelt mit der naechsten Mail raus (spaetestens beim stuendlichen "zeitgrenze.py --senden" im Mengenwaechter).
 Rueckgabe: Rueckgabecode des Befehls, bei Abbruch 124.
 
-Aufruf:  zeitgrenze.py --name "E2E Abo" --umgebung test --max 1800 [--erwartet 600] [--still 900] [--log DATEI]
+Aufruf:  zeitgrenze.py --name "E2E Abo" --umgebung test --max 1800 [--erwartet 600] [--still 900] [--log DATEI] [--nach-abbruch "BEFEHL"]
                        [--bild PFAD] [--ursache TEXT] [--weiter TEXT] -- befehl args...
          zeitgrenze.py --senden          (gesammelte Abbrueche verschicken, sofern die Stundensperre es erlaubt)
 """
@@ -51,6 +51,9 @@ def _stand_schreiben(s):
 
 def _mail_senden(betreff, text):
     """Ueber die Mail-Warteschlange (Drosselung, Kontingent); ohne Modul direkt an Resend. Rueckgabe (ok, id)."""
+    if os.environ.get("IT_ABBRUCH_TROCKEN") == "1":  # Probelauf: nichts verschicken
+        print("(trocken) Mail: %s" % betreff, file=sys.stderr, flush=True)
+        return True, "trocken"
     try:
         sys.path.insert(0, os.environ.get("INVESTTIMER_API_DIR", "/root/volafly-chat"))
         import investtimer_mailversand as mv
@@ -169,7 +172,7 @@ def _lebt(pid):
         return False
 
 
-def ausfuehren(befehl, name, umgebung, maximal, still=900, log=None, erwartet=None, bild=None, ursache=None, weiter=None, sender=None):
+def ausfuehren(befehl, name, umgebung, maximal, still=900, log=None, erwartet=None, bild=None, ursache=None, weiter=None, sender=None, nach_abbruch=None):
     ORDNER.mkdir(parents=True, exist_ok=True)
     eigen = ORDNER / "logs" / ("%s.log" % "".join(c if c.isalnum() else "-" for c in name).strip("-").lower())
     eigen.parent.mkdir(parents=True, exist_ok=True)
@@ -241,6 +244,14 @@ def ausfuehren(befehl, name, umgebung, maximal, still=900, log=None, erwartet=No
     (ziel / "mail.json").write_text(json.dumps(erg, ensure_ascii=False, default=str))
     print("ABBRUCH %s: %s (gesichert %s, Mail %s)" % (name, grund, ziel, (erg or {}).get("betreff", "gesammelt, Stundensperre")),
           file=sys.stderr, flush=True)
+    if nach_abbruch:  # z. B. QA-Kurzbericht mit dem Stand je Block (Nachtrag QA 04.12.2026); eigene Grenze 300 s, Grund in ZEITGRENZE_GRUND
+        try:
+            r = subprocess.run(["/bin/bash", "-c", nach_abbruch], capture_output=True, timeout=300,
+                               env=dict(os.environ, ZEITGRENZE_GRUND=grund, ZEITGRENZE_DAUER=str(dauer)))
+            with open(eigen, "ab") as o:
+                o.write(b"--- nach Abbruch (rc %d):\n" % r.returncode + (r.stdout + r.stderr)[-2000:])
+        except Exception as x:
+            print("nach Abbruch fehlgeschlagen: %s" % x, file=sys.stderr, flush=True)
     return 124
 
 
@@ -253,7 +264,8 @@ def main():
         return 2
     befehl = sys.argv[sys.argv.index("--") + 1:]
     return ausfuehren(befehl, _arg("--name", Path(befehl[0]).name), _arg("--umgebung", "live"), int(_arg("--max", "600")),
-                      int(_arg("--still", "900")), _arg("--log"), _arg("--erwartet"), _arg("--bild"), _arg("--ursache"), _arg("--weiter"))
+                      int(_arg("--still", "900")), _arg("--log"), _arg("--erwartet"), _arg("--bild"), _arg("--ursache"), _arg("--weiter"),
+                      nach_abbruch=_arg("--nach-abbruch"))
 
 
 if __name__ == "__main__":

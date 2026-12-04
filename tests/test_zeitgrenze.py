@@ -63,6 +63,13 @@ class Zeitgrenze(unittest.TestCase):
         self.assertTrue(self.mails[0][0].startswith("[ABBRUCH] P1 live: Haenger"))
         self.assertIn("unveraendert", self.mails[0][1])
 
+    def test_nach_abbruch_laeuft_mit_grund(self):
+        ziel = Path(self.d) / "nach.txt"
+        rc = self.z.ausfuehren(["sleep", "60"], "Nachlauf", "test", 1, sender=self.sender,
+                               nach_abbruch='echo "$ZEITGRENZE_GRUND" > %s' % ziel)
+        self.assertEqual(rc, 124)
+        self.assertIn("Zeitgrenze", ziel.read_text())
+
     def test_stundensperre_und_buendeln(self):
         z = self.z
         z.melden("A", "test", "g", "1 s", 5, ["x"], "u", "w", "/tmp", sender=self.sender)
