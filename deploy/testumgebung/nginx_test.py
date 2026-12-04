@@ -23,11 +23,11 @@ s = s.replace("listen [::]:443 ssl ipv6only=on;", "listen [::]:443 ssl;")
 s = re.sub(r"\n\s*access_log [^\n]*;", "", s)
 s = re.sub(r"\n\s*include /etc/nginx/investtimer-statistik.conf;", "", s)
 s = s.replace("# managed by Certbot", "")
-# Teilen-Bilder mit Login (Stand "live/<stempel>") rendert die Test-API nach IT_TEILEN_DIR=/var/lib/investtimer-test/teilen;
+# Teilen-Bilder mit Login (Stand "live/<stempel>") rendert die Test-API nach IT_TEILEN_DIR=/var/lib/investtimer-test-teilen/teilen (eigener lesbarer Ordner, /var/lib/investtimer-test bleibt 0700);
 # nginx muss sie dort holen, sonst 404 (Abhakliste 04.12.2026, Ablauf N 1280). Zeitversetzte Bilder bleiben lesend aus live.
 _teilen_live = """    location ^~ /teilen/live/ {
         include snippets/investtimer-test-sicherheit.conf;
-        root /var/lib/investtimer-test;
+        root /var/lib/investtimer-test-teilen;
         try_files $uri =404;
         add_header Cache-Control "public, max-age=86400" always;
         add_header Access-Control-Allow-Origin $it_app_origin always;
