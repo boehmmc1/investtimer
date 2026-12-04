@@ -29,6 +29,7 @@ GRENZEN = {
     "investtimer-abo-erinnerung": ("Abo-Erinnerungen", "live", 600),
     "investtimer-abo-erinnerung-test": ("Abo-Erinnerungen", "test", 600),
     "investtimer-partner-bericht-test": ("Partnerbericht", "test", 600),
+    "investtimer-teilen-live-test": ("Teilen vorab", "test", 120),
     "investtimer-qa-test": ("Naechtliche QA", "test", 3600),            # 27 Min.
     "investtimer-qa": ("Woechentliche Gesamtpruefung", "live", 7200),   # 56 Min. (Ausnahme E-21: woechentlich, nicht naechtlich)
 }
