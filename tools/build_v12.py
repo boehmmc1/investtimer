@@ -1198,11 +1198,28 @@ def base64_auslagern(html, target):
         (target / "media" / name).write_bytes(daten)
         return "/media/" + name
     html = re.sub(r"data:([a-z/0-9.+-]+);base64,([A-Za-z0-9+/=]+)", ersetze, html)
+    # Lighthouse mobil (Befund 04.12.2026): Manrope kommt als TTF mit allen Schriftsystemen (165 KB). Liegt unter tools/schriften/ eine
+    # auf Latein beschnittene WOFF2-Fassung desselben Fonts (pyftsubset, Gewichtsachse 200-800 bleibt; 24 KB), wird sie ausgeliefert.
+    def kleiner(m):
+        w = ROOT / "tools" / "schriften" / ("%s-latin.woff2" % m.group(1))
+        if not w.exists():
+            return m.group(0)
+        daten = w.read_bytes()
+        name = "%s.woff2" % hashlib.sha256(daten).hexdigest()[:12]
+        (target / "media" / name).write_bytes(daten)
+        return 'url(/media/%s) format("woff2")' % name
+    html = re.sub(r'url\(/media/([0-9a-f]{12})\.ttf\) format\("truetype"\)', kleiner, html)
     # Hausschrift vorladen: ohne Preload kommt Manrope nach dem ersten Zeichnen, die Ersatzschrift hat andere Masse und die ganze
     # Seite springt (Lighthouse Desktop CLS 0,54 "Web font loaded", QA 03.12.2026)
     # Grundschrift DM Sans (latin) zuerst: sie setzt fast allen Text; ohne Preload kam sie erst nach 190 ms (QA 03.12. abends)
     schriften = [m.group(1) for m in (re.search(r"/\* latin \*/\s*@font-face \{\s*font-family: 'DM Sans';[^}]*?src: url\((/media/[0-9a-f]{12}\.woff2)\)", html),
                                       re.search(r'@font-face\{font-family:Manrope;src:url\((/media/[0-9a-f]{12}\.(?:ttf|woff2))\)', html)) if m]
+    # Lighthouse mobil (Befund 04.12.2026): das Standbild der Film-Karte ist abgemeldet das groesste Element (LCP), wird aber erst vom
+    # Skript eingesetzt -> fuer Gaeste (keine gespeicherte Sitzung) gleich im Kopf vorladen
+    if film_schalter() and "film-standbild.jpg" in html and "investtimer-film-vorladen" not in html:
+        html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><script id="investtimer-film-vorladen">try{if(!localStorage.getItem(\'investtimer-sitzung\')){'
+                            'const l=document.createElement(\'link\');l.rel=\'preload\';l.as=\'image\';l.href=\'/media/film-standbild.jpg\';l.fetchPriority=\'high\';'
+                            'document.head.appendChild(l)}}catch(e){}</script>', 1)
     if schriften and 'rel="preload"' not in html:
         links = "".join('<link rel="preload" href="%s" as="font" type="%s" crossorigin>' % (u, "font/woff2" if u.endswith("woff2") else "font/ttf")
                         for u in schriften)

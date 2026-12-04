@@ -9,7 +9,7 @@
   en:{label:'EXPLAINED',titel:'How to read market stress',aria:'Play film: How to read market stress',video:'Explainer film: How to read market stress'}};
  const ft=k=>FT[document.documentElement.lang==='en'?'en':'de'][k];
  const karte=document.createElement('section');karte.id='film-karte';karte.className='film-karte2';karte.setAttribute('aria-labelledby','film-titel');
- karte.innerHTML='<div class="film-bild"><img src="/media/film-standbild.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">'
+ karte.innerHTML='<div class="film-bild"><img src="/media/film-standbild.jpg" alt="" width="640" height="360" fetchpriority="high" decoding="async">'
   +'<button type="button" class="film-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>'
   +'<div class="film-text"><span class="film-label"></span><h3 id="film-titel"></h3></div>';
  const bild=karte.querySelector('.film-bild'),knopf=karte.querySelector('.film-play');
