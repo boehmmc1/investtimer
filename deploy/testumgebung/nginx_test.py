@@ -23,6 +23,18 @@ s = s.replace("listen [::]:443 ssl ipv6only=on;", "listen [::]:443 ssl;")
 s = re.sub(r"\n\s*access_log [^\n]*;", "", s)
 s = re.sub(r"\n\s*include /etc/nginx/investtimer-statistik.conf;", "", s)
 s = s.replace("# managed by Certbot", "")
+# Teilen-Bilder mit Login (Stand "live/<stempel>") rendert die Test-API nach IT_TEILEN_DIR=/var/lib/investtimer-test/teilen;
+# nginx muss sie dort holen, sonst 404 (Abhakliste 04.12.2026, Ablauf N 1280). Zeitversetzte Bilder bleiben lesend aus live.
+_teilen_live = """    location ^~ /teilen/live/ {
+        include snippets/investtimer-test-sicherheit.conf;
+        root /var/lib/investtimer-test;
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=86400" always;
+        add_header Access-Control-Allow-Origin $it_app_origin always;
+    }
+"""
+assert s.count("    location ^~ /teilen/ {\n") == 1, "Teilen-Location nicht gefunden"
+s = s.replace("    location ^~ /teilen/ {\n", _teilen_live + "    location ^~ /teilen/ {\n", 1)
 # Port 80: Certbot-Block der Live-Konfiguration leitet nur investtimer.net/www um; test.investtimer.net bekaeme 404
 # (QA 03.12.2026 "HTTP leitet auf HTTPS um"). Fuer den Test-Host immer auf HTTPS umleiten (ACME laeuft ueber HTTPS-Webroot/Port 80 davor nicht).
 s = re.sub(r"(listen \[::\]:80;\n\s*server_name test\.investtimer\.net;\n\s*)return 404;", r"\1return 301 https://$host$request_uri;", s)
