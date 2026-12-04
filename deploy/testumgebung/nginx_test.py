@@ -19,6 +19,8 @@ s = s.replace("/var/www/investtimer/public", "/var/www/investtimer-test/public")
 s = s.replace("127.0.0.1:8100", "127.0.0.1:8101")
 s = s.replace("/etc/letsencrypt/live/investtimer.net/", "/etc/letsencrypt/live/test.investtimer.net/")
 s = s.replace("include snippets/investtimer-sicherheit.conf;", "include snippets/investtimer-test-sicherheit.conf;")
+# Lighthouse mobil (04.12.2026): vorkomprimierte index.html.gz (Stufe 9, schreibt build_v12.py) statt Stufe 2 beim Ausliefern
+s = s.replace("    gzip_comp_level 2;\n", "    gzip_comp_level 2;\n    gzip_static on;\n", 1)
 s = s.replace("listen [::]:443 ssl ipv6only=on;", "listen [::]:443 ssl;")
 s = re.sub(r"\n\s*access_log [^\n]*;", "", s)
 s = re.sub(r"\n\s*include /etc/nginx/investtimer-statistik.conf;", "", s)

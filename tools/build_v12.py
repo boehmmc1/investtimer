@@ -1112,6 +1112,9 @@ def main(source, target_dir, preview, anmeldung=None):
     html = base64_auslagern(html, target)
     skripte_pruefen(html, "index.html")  # Gesamtauftrag 02.12.2026: Syntaxfehler im eingebetteten JS brechen den Build ab
     (target / "index.html").write_text(html, encoding="utf-8")
+    # vorkomprimiert (Stufe 9) fuer nginx gzip_static (test): ca. 30 KB weniger als Stufe 2 beim Ausliefern; immer neu, nie veraltet
+    import gzip as _gz
+    (target / "index.html.gz").write_bytes(_gz.compress(html.encode("utf-8"), 9, mtime=0))
     if schalter("IT_PAYWALL") and anmeldung:  # Bestellseite (Block C) nur mit Paywall (Testumgebung)
         import bestellseite
         bestellseite.bauen(target, anmeldung, os.environ.get("IT_TESTUMGEBUNG") == "1")

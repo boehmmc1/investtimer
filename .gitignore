@@ -4,3 +4,4 @@ __pycache__/
 a_*.png
 historie/daten/
 historie/rueckrechnung.json
+public/index.html.gz
