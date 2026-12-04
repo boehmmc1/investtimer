@@ -58,7 +58,7 @@ function karteZeichnen(){
  karte.innerHTML='<span class="aufbau-karte-kopf"><span class="aufbau-label">'+esc((aus?at('karteKopfAus'):at('karteKopf')).replace('{w}',w))+'</span><span class="aufbau-details">'+esc(at('details'))+PFEIL+'</span></span>'
   +(hat?KEYS.map(k=>{const x=teil(k);return '<span class="aufbau-zeile"><span class="aufbau-name">'+esc(at(k))+'</span><span class="aufbau-wert">'+(x??'–')+'</span>'+balken(x,4)+'</span>'}).join('')
    :'<span class="aufbau-ohne">'+esc(at('ohneTeil'))+'</span>')
-  +(aus&&v.asOf?'<span class="aufbau-stand">'+UHR+'<span>'+esc(at(sperre()?'karteSperre':'karteAus').replace('{d}',datumKurz(v.asOf)))+'</span></span>':'');
+  +(aus&&v.asOf?'<span class="aufbau-stand">'+UHR+'<span>'+esc(at(sperre()||IT.premiumPflicht?'karteSperre':'karteAus').replace('{d}',datumKurz(v.asOf)))+'</span></span>':'');
 }
 
 /* ---------- Reiter Aufbau ---------- */
@@ -107,7 +107,7 @@ const zeile=$('#zeitversatz-zeile')||(()=>{const z=document.createElement('div')
 const h1=$('#score-title'),label=document.createElement('span');label.className='label-am';label.setAttribute('aria-hidden','true');if(h1)h1.after(label);
 function ausgeloggtZeichnen(){
  const kopf=$('.app-header');if(kopf&&kopf.nextElementSibling!==zeile)kopf.after(zeile);  /* immer direkt unter der Kopfzeile, auch wenn Ansichten spaeter eingefuegt werden */
- const echtAus=!angemeldet(),sp=sperre(),aus=echtAus||sp,p=IT.pub||{};
+ const echtAus=!angemeldet(),sp=sperre()||(echtAus&&!!IT.premiumPflicht),aus=echtAus||sp,p=IT.pub||{};  /* sp: live nur mit Premium (angemeldet ohne Abo oder Gast bei Premium-Pflicht) */
  document.body.classList.toggle('it-ausgeloggt',echtAus);
  /* ausgeloggt sofort Platz reservieren (unsichtbar bis das Datum da ist): kein Layoutsprung beim Laden */
  zeile.hidden=!aus;zeile.classList.toggle('wartet-auf-daten',aus&&!p.asOf);zeile.classList.toggle('zz-premium',sp);

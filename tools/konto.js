@@ -5,7 +5,7 @@ const app=()=>window.InvestTimerApp||null;
 /* Gesamtauftrag 02.12.2026: Schalter aus dem Build (Paywall, Kleinunternehmer, Testwerkzeuge nur Testumgebung) */
 const PAYWALL_AN=__PAYWALL_AN__,KLEINUNTERNEHMER=__KLEINUNTERNEHMER__,TESTWERKZEUGE=__TESTWERKZEUGE__,TARIFE_STD={monatlich:{preis:'4,99 €'},jaehrlich:{preis:'39,99 €'}};
 let kuendigenFrage=false,kuendigenMeldung='',twMeldung='';
-IT.kostenlosAn=__KOSTENLOS__;  /* Block H: kostenloses Konto (1 Alarm, Beispielfragen) */
+IT.kostenlosAn=__KOSTENLOS__;IT.premiumPflicht=__PREMIUM_PFLICHT__;  /* Befund 04.12.: Gasttexte versprechen live nur, wenn Premium nicht noetig ist */  /* Block H: kostenloses Konto (1 Alarm, Beispielfragen) */
 let konto=null,kontoOpener=null,kontoHinweis='',tarifWahl='jaehrlich',kontoAnsicht='konto';
 const kontoDlg=document.createElement('dialog');kontoDlg.id='konto-dialog';kontoDlg.className='modal access-dialog konto-dialog';kontoDlg.setAttribute('aria-labelledby','konto-title');document.body.append(kontoDlg);
 const datum=ms=>ms?new Date(ms).toLocaleDateString(document.documentElement.lang==='en'?'en-US':'de-DE',{day:'numeric',month:'long',year:'numeric'}):'—';

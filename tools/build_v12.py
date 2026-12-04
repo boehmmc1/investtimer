@@ -829,6 +829,28 @@ def faq_jsonld():
                            for f in faq_liste()]}, ensure_ascii=False).replace("</", "<\\/") + '</script>')
 
 
+# Befund Michel 04.12.2026: Gasttexte duerfen "live nach Anmeldung" nur versprechen, wenn dafuer kein Premium noetig ist.
+# Mit IT_PREMIUM_PFLICHT=1 (test) werden die festen Texte ersetzt; live (Schalter aus) bleibt der Text unveraendert.
+# Die JS-Texte (Hinweiszeile, Aufbau-Karte, Konto, Teilen-Band) waehlen selbst ueber IT.premiumPflicht.
+PREMIUM_TEXTE = [
+    ("Nach der Anmeldung siehst du den aktuellen Wert.", "Mit Premium siehst du den aktuellen Wert."),
+    ("After you sign in, you see the latest score.", "With Premium, you see the latest score."),
+    ("Den aktuellen Wert, die KI und die Alarme gibt es nach der Anmeldung.", "Den aktuellen Wert, die volle KI und alle Alarme gibt es mit Premium."),
+    ("The latest score, the AI and alerts are available after you sign in.", "The latest score, the full AI and all alerts come with Premium."),
+    ("Den aktuellen Marktstress siehst du nach der Anmeldung.", "Den aktuellen Marktstress siehst du mit Premium.", "ohne Registrierung entfernt"),
+    ("The latest market stress is available after sign-in.", "The latest market stress is available with Premium.", "ohne Registrierung entfernt"),
+]
+
+
+def premium_texte(html):
+    """Jeder Text muss vorkommen (sonst ist ein Versprechen unbemerkt umformuliert worden und bliebe stehen)."""
+    for alt, neu, *frei in PREMIUM_TEXTE:
+        if alt not in html and not frei:
+            raise SystemExit("premium_texte: nicht gefunden: %s" % alt)
+        html = html.replace(alt, neu)
+    return html
+
+
 def film_schalter():
     """IT_FILM=1 zeigt den Erklaerfilm. Quelle: --film=an|aus, sonst Umgebung, sonst /root/volafly-chat/.env. Standard: aus (LIC-001)."""
     for a in sys.argv[1:]:
@@ -1024,7 +1046,7 @@ def main(source, target_dir, preview, anmeldung=None):
     html = once(html, "new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});\nupdate();",
                 "new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});\n"
                 "document.addEventListener('investtimer:update',update);\nupdate();" + (
-                    "\nif(IT.neuesPasswort){IT.zugangModus('neu');openAccess(null)}else if(IT.anmeldeFehler){IT.zugangModus('code-email');zugangsFehler=t('linkExpired');openAccess(null)}\n" + ALARM_JS + "\n" + KONTO_JS.replace("__FILM_AN__", "true" if film_schalter() else "false").replace("__PAYWALL_AN__", "true" if schalter("IT_PAYWALL") else "false").replace("__KLEINUNTERNEHMER__", "true" if schalter("IT_KLEINUNTERNEHMER") else "false").replace("__TESTWERKZEUGE__", "true" if os.environ.get("IT_TESTUMGEBUNG") == "1" else "false").replace("__KOSTENLOS__", "true" if schalter("IT_KOSTENLOS") else "false").replace("__VERSION__", json.dumps(VERSION)).replace("__FAQ__", json.dumps(faq_liste(), ensure_ascii=False))
+                    "\nif(IT.neuesPasswort){IT.zugangModus('neu');openAccess(null)}else if(IT.anmeldeFehler){IT.zugangModus('code-email');zugangsFehler=t('linkExpired');openAccess(null)}\n" + ALARM_JS + "\n" + KONTO_JS.replace("__FILM_AN__", "true" if film_schalter() else "false").replace("__PAYWALL_AN__", "true" if schalter("IT_PAYWALL") else "false").replace("__KLEINUNTERNEHMER__", "true" if schalter("IT_KLEINUNTERNEHMER") else "false").replace("__TESTWERKZEUGE__", "true" if os.environ.get("IT_TESTUMGEBUNG") == "1" else "false").replace("__KOSTENLOS__", "true" if schalter("IT_KOSTENLOS") else "false").replace("__PREMIUM_PFLICHT__", "true" if schalter("IT_PREMIUM_PFLICHT") else "false").replace("__VERSION__", json.dumps(VERSION)).replace("__FAQ__", json.dumps(faq_liste(), ensure_ascii=False))
                     if anmeldung else ""), "Zugang Aktualisierung")
 
     # Stile: Mobil-Nachschaerfung hinter die Export-Stile, Ergaenzungen hinter die Zugangs-Stile
@@ -1081,6 +1103,8 @@ def main(source, target_dir, preview, anmeldung=None):
     # Block K5: Hinweiszeile ausgeloggt schon im HTML (Platz ab dem ersten Bild, kein Layoutsprung); mit gespeicherter Sitzung sofort weg
     html = once(html, "</header>\n <main>", "</header>\n <div class=\"zeitversatz-zeile wartet-auf-daten\" id=\"zeitversatz-zeile\" role=\"note\"><p>&nbsp;<span class=\"zz-mobil\"><br>&nbsp;</span></p></div>"
                 "<script>try{if(localStorage.getItem('investtimer-sitzung')||/access_token=|type=(magiclink|signup|recovery)/.test(location.hash))document.getElementById('zeitversatz-zeile').hidden=true}catch(e){}</script>\n <main>", "Hinweiszeile")
+    if schalter("IT_PREMIUM_PFLICHT"):
+        html = premium_texte(html)
     html, _robust = robust.anwenden(html)  # Block E: Anzeige bricht bei fehlenden Elementen nicht ab
     html = base64_auslagern(html, target)
     skripte_pruefen(html, "index.html")  # Gesamtauftrag 02.12.2026: Syntaxfehler im eingebetteten JS brechen den Build ab

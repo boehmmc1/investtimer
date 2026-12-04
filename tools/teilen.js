@@ -5,12 +5,12 @@
    keine Skripte der Netzwerke). Links /s/... tragen utm_source=teilen&utm_medium=<kanal>; gezaehlt wird cookiefrei ueber /api/v. */
 (()=>{
 const TT={de:{teilen:'Teilen',ariaWert:'Wert teilen',ariaVerlauf:'Verlauf teilen',ariaPhase:'Phase teilen',
-  band:'Geteilt: Marktstress {w} ({s}) · Stand {d}',bandKnopf:'Kostenlos registrieren & aktuellen Wert sehen',bandZu:'Hinweis schließen',titel:'Teilen',bildAlt:'Bild zum Teilen',laden:'Bild herunterladen',hoch:'Hochformat',
+  band:'Geteilt: Marktstress {w} ({s}) · Stand {d}',bandKnopf:'Kostenlos registrieren & aktuellen Wert sehen',bandKnopfPremium:'Premium ansehen',bandZu:'Hinweis schließen',titel:'Teilen',bildAlt:'Bild zum Teilen',laden:'Bild herunterladen',hoch:'Hochformat',
   kopieren:'Link kopieren',kopiert:'Link kopiert',schliessen:'Schließen',stand:'Stand {d}',fehlt:'Das Bild ist gerade nicht verfügbar.',
   wert:'Marktstress am US-Aktienmarkt: {w} von 100 ({s}) · Stand {d}',vl:'Marktstress {z} · Stand {d}',ph:'{n}: höchster Marktstress {w} am {d}.',
   stufen:['Ruhig','Moderat','Erhöht','Hoch','Panik'],spannen:{'1M':'im letzten Monat','3M':'in den letzten 3 Monaten','1J':'in den letzten 12 Monaten','5J':'in den letzten 5 Jahren','A':'seit 2006'}},
  en:{teilen:'Share',ariaWert:'Share score',ariaVerlauf:'Share history',ariaPhase:'Share phase',
-  band:'Shared: market stress {w} ({s}) · as of {d}',bandKnopf:'Sign up free & see today’s score',bandZu:'Close notice',titel:'Share',bildAlt:'Image to share',laden:'Download image',hoch:'Portrait',
+  band:'Shared: market stress {w} ({s}) · as of {d}',bandKnopf:'Sign up free & see today’s score',bandKnopfPremium:'See Premium',bandZu:'Close notice',titel:'Share',bildAlt:'Image to share',laden:'Download image',hoch:'Portrait',
   kopieren:'Copy link',kopiert:'Link copied',schliessen:'Close',stand:'As of {d}',fehlt:'The image isn’t available right now.',
   wert:'Market stress in the US stock market: {w} out of 100 ({s}) · as of {d}',vl:'Market stress {z} · as of {d}',ph:'{n}: highest market stress {w} on {d}.',
   stufen:['Calm','Moderate','Elevated','High','Panic'],spannen:{'1M':'over the past month','3M':'over the past 3 months','1J':'over the past 12 months','5J':'over the past 5 years','A':'since 2006'}}};
@@ -151,11 +151,12 @@ async function band(){
  if(!m||m.wert==null)return;
  let el=$('.geteilt-band');if(!el){el=document.createElement('div');el.className='geteilt-band';el.setAttribute('role','note');($('.score-column')||document.body).prepend(el)}
  el.innerHTML='<span>'+esc(tt('band').replace('{w}',m.wert).replace('{s}',tt('stufen')[stufe(m.wert)]).replace('{d}',standText(m)))+'</span>'
-  +'<button type="button" class="primary" data-band-registrieren>'+esc(tt('bandKnopf'))+'</button>'
+  +'<button type="button" class="primary" data-band-registrieren>'+esc(tt(IT.premiumPflicht?'bandKnopfPremium':'bandKnopf'))+'</button>'
   +'<button type="button" class="geteilt-zu" data-band-zu aria-label="'+esc(tt('bandZu'))+'">×</button>';
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-band-zu]')){IT.teilenBand=null;$('.geteilt-band')?.remove();return}
+ if(e.target.closest('[data-band-registrieren]')&&IT.premiumPflicht){IT.oeffneKonto&&IT.oeffneKonto(e.target.closest('[data-band-registrieren]'),'paywall');return}
  if(e.target.closest('[data-band-registrieren]')){IT.zugangModus&&IT.zugangModus('registrieren');$('#account-login')?.click();setTimeout(()=>{IT.zugangModus&&IT.zugangModus('registrieren');IT.zugangNeu&&IT.zugangNeu()},0)}
 });
 startKnopf();band();

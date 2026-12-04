@@ -4,7 +4,7 @@
    Ausgeloggt: kurzer Satz, Anmelden, Sprache, Rechtliches. */
 (()=>{
 const KA={de:{
- eyebrow:'DEIN KONTO',titel:'Konto',titelAus:'Konto',ausSatz:'Melde dich an, um den aktuellen Wert zu sehen, die KI zu fragen und Alarme einzurichten.',
+ eyebrow:'DEIN KONTO',titel:'Konto',titelAus:'Konto',ausSatz:'Melde dich an, um den aktuellen Wert zu sehen, die KI zu fragen und Alarme einzurichten.',ausSatzPremium:'Melde dich an. Mit Premium siehst du den aktuellen Wert, fragst die KI und richtest Alarme ein.',
  anmelden:'Anmelden',email:'E-Mail',seit:'Registriert seit',alarme:'Meine Alarme',alarmNeu:'Alarm einrichten',alarmKeine:'Noch kein Alarm angelegt.',
  alarmUeber:'Steigt über {x}',alarmUnter:'Fällt unter {x}',stBereit:'bereit',stAusgeloest:'ausgelöst',stPausiert:'pausiert',
  kanal_push:'Push',kanal_email:'E-Mail',kanal_beide:'Push und E-Mail',
@@ -17,7 +17,7 @@ const KA={de:{
  passwort:'Passwort ändern',faq:'Häufige Fragen',faqText:'Kurze Antworten zu Wert, KI, Alarmen und Konto.',feedback:'Feedback geben',feedbackText:'Idee, Kritik oder ein Fehler? Schreib uns.',feedbackLink:'Feedback',loeschen:'Konto löschen',abo:'Abo',abmelden:'Abmelden',
  impressum:'Impressum',datenschutz:'Datenschutz',version:'Version {v} · {d}',fehler:'Das hat nicht geklappt. Bitte versuche es gleich noch einmal.',laedt:'Wird geladen …'
 },en:{
- eyebrow:'YOUR ACCOUNT',titel:'Account',titelAus:'Account',ausSatz:'Sign in to see the latest reading, ask the AI and set up alerts.',
+ eyebrow:'YOUR ACCOUNT',titel:'Account',titelAus:'Account',ausSatz:'Sign in to see the latest reading, ask the AI and set up alerts.',ausSatzPremium:'Sign in. With Premium you see the latest reading, ask the AI and set up alerts.',
  anmelden:'Sign in',email:'Email',seit:'Member since',alarme:'My alerts',alarmNeu:'Set up an alert',alarmKeine:'No alerts yet.',
  alarmUeber:'Rises above {x}',alarmUnter:'Falls below {x}',stBereit:'armed',stAusgeloest:'triggered',stPausiert:'paused',
  kanal_push:'Push',kanal_email:'Email',kanal_beide:'Push and email',
@@ -82,7 +82,7 @@ function htmlAn(){
   +'<button type="button" class="konto-abmelden" data-konto="abmelden">'+ka('abmelden')+'</button>'+fuss();
 }
 function htmlAus(){
- return '<div class="konto-kopf"><span class="eyebrow konto-eyebrow">'+ka('eyebrow')+'</span><h2 id="konto-ansicht-titel" tabindex="-1">'+ka('titelAus')+'</h2><p class="konto-aus-satz">'+ka('ausSatz')+'</p>'
+ return '<div class="konto-kopf"><span class="eyebrow konto-eyebrow">'+ka('eyebrow')+'</span><h2 id="konto-ansicht-titel" tabindex="-1">'+ka('titelAus')+'</h2><p class="konto-aus-satz">'+ka(IT.premiumPflicht?'ausSatzPremium':'ausSatz')+'</p>'
   +'<button type="button" class="primary konto-anmelden" data-konto="anmelden">'+ka('anmelden')+'</button>'
   +(typeof PAYWALL_AN!=='undefined'&&PAYWALL_AN?'<button type="button" class="secondary konto-premium" data-konto="premium">'+t('premiumAnsehen')+'</button>':'')+'</div>'+sprachwahl()
   +'<div class="konto-block"><ul class="konto-liste">'+zeileKnopf('faq',ka('faq'),ka('faqText'))+zeileKnopf('feedback',ka('feedback'),ka('feedbackText'))+'</ul></div>'+fuss();
