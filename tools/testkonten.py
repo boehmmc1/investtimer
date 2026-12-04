@@ -4,15 +4,11 @@
   python3 tools/testkonten.py anlegen [name ...]     # Standard: alle; vorhandene werden zurueckgesetzt und neu angelegt
   python3 tools/testkonten.py loeschen [name ...]
   python3 tools/testkonten.py liste
+  python3 tools/testkonten.py pruefen [name ...]      # Ist-Stand gegen tools/testkonten.json (Status, Alarme); Rueckgabe 1 bei Abweichung
   python3 tools/testkonten.py aufraeumen          # liegengebliebene automatische Testkonten (delivered+it-/e2e-...@resend.dev)
 
-Konten (Anmeldung per Code an die Adresse, kein Passwort):
-  frei        michelboehmer0911+frei@gmail.com        kostenloses Konto
-  monat       michelboehmer0911+monat@gmail.com       Monatsabo in der Testphase (30 Tage)
-  jahr        michelboehmer0911+jahr@gmail.com        Jahresabo bezahlt (ohne Testphase, Testkarte 4242)
-  gekuendigt  michelboehmer0911+gekuendigt@gmail.com  Monatsabo bezahlt, gekuendigt, laeuft zum Periodenende aus
-  partner     michelboehmer0911+partner@gmail.com     Jahresabo mit Code TEST60 (60 Tage Testphase)
-Jeder Stripe-Kunde hat eine eigene Test Clock (Testwerkzeuge im Konto)."""
+Konten, Abo und Alarme: tools/testkonten.json (eine Quelle mit der Testanleitung, Befund 04.12.2026). Anmeldung per Code.
+Jeder Stripe-Kunde hat eine eigene Test Clock (Testwerkzeuge im Konto). Mails gehen nur in die Mail-Senke der Testumgebung (E-24)."""
 import json
 import os
 import sys
@@ -26,19 +22,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "volafly-api"))
 import investtimer_abo as abo  # noqa: E402
 import investtimer_konto as konto  # noqa: E402
 
+os.environ.setdefault("INVESTTIMER_ALARME_DB", "/var/lib/investtimer-test/alarme.db")
+import investtimer_alarme as alarme  # noqa: E402
+assert "investtimer-test" in alarme.DB, "nur alarme.db der Testinstanz"
+
 REF = "owcmsgroqhawcjlehcjk"
 SB = "https://%s.supabase.co" % REF
 S = json.load(open("/root/.investtimer/stripe-test.json"))
 assert S["secret"].startswith("sk_test_"), "nur Stripe-Testmodus"
 assert "investtimer-test" in os.environ["INVESTTIMER_KONTO_DB"], "nur konto.db der Testinstanz"
 
-KONTEN = {
-    "frei": ("michelboehmer0911+frei@gmail.com", None),
-    "monat": ("michelboehmer0911+monat@gmail.com", {"tarif": "monatlich", "test": 30}),
-    "jahr": ("michelboehmer0911+jahr@gmail.com", {"tarif": "jaehrlich", "test": 0}),
-    "gekuendigt": ("michelboehmer0911+gekuendigt@gmail.com", {"tarif": "monatlich", "test": 0, "kuendigen": True}),
-    "partner": ("michelboehmer0911+partner@gmail.com", {"tarif": "jaehrlich", "test": 60, "code": "TEST60"}),
-}
+QUELLE = json.loads((Path(__file__).resolve().parent / "testkonten.json").read_text(encoding="utf-8"))["konten"]
+KONTEN = {n: (k["email"], k["abo"]) for n, k in QUELLE.items()}
+
+
+def alarme_setzen(uid, email, soll):
+    """Genau die Alarme aus testkonten.json (vorhandene des Kontos werden ersetzt)."""
+    for a in alarme.liste(uid)["alarme"]:
+        alarme.loeschen(uid, a["id"])
+    for a in soll:
+        alarme.neu(uid, a["richtung"], a["schwelle"], a.get("kanal", "push"), email if a.get("kanal", "push") != "push" else None)
+
+
+def abweichungen(n, uid):
+    """Ist gegen Soll: Status und Alarme (Richtung, Schwelle, Kanal). Leere Liste = Stand wie in der Anleitung."""
+    soll, fehl = QUELLE[n], []
+    st = konto.status(uid)["status"] if uid else "fehlt"
+    if st != soll["status"]:
+        fehl.append("Status %s statt %s" % (st, soll["status"]))
+    ist = sorted((a["richtung"], a["schwelle"], a.get("kanal")) for a in (alarme.liste(uid)["alarme"] if uid else []))
+    erwartet = sorted((a["richtung"], a["schwelle"], a.get("kanal", "push")) for a in soll["alarme"])
+    if ist != erwartet:
+        fehl.append("Alarme %s statt %s" % (ist, erwartet))
+    return fehl
 
 
 def http(methode, url, daten=None, kopf=None, form=False):
@@ -185,6 +201,14 @@ def main():
                 uhren += 1
         print("verwaiste Testuhren geloescht:", uhren)
         return
+    if befehl == "pruefen":
+        fehler = 0
+        for n in namen:
+            u = nutzer_suchen(srk, KONTEN[n][0])
+            f = abweichungen(n, u["id"] if u else None)
+            fehler += bool(f)
+            print("%-11s %s" % (n, "; ".join(f) if f else "wie Anleitung"))
+        sys.exit(1 if fehler else 0)
     for n in namen:
         email, plan = KONTEN[n]
         if befehl == "liste":
@@ -193,6 +217,7 @@ def main():
             continue
         uid = nutzer(srk, email)
         stripe_zuruecksetzen(uid, email)
+        alarme_setzen(uid, email, [] if befehl == "loeschen" else QUELLE[n]["alarme"])
         if befehl == "loeschen":
             http("DELETE", SB + "/auth/v1/admin/users/" + uid, kopf={"apikey": srk, "Authorization": "Bearer " + srk})
             print("geloescht:", n)
@@ -202,6 +227,9 @@ def main():
             print("%-11s %-42s %s %s bis %s" % (n, email, st["status"], st["tarif"], time.strftime("%d.%m.%Y", time.gmtime(st["premiumBis"] / 1000))))
         else:
             print("%-11s %-42s frei" % (n, email))
+        f = abweichungen(n, uid)
+        if f:
+            raise SystemExit("%s weicht von testkonten.json ab: %s" % (n, "; ".join(f)))
 
 
 if __name__ == "__main__":

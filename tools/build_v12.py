@@ -78,6 +78,7 @@ ANMELDUNG_CSS = """
 .access-form input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .access-form button:disabled{opacity:.55}
 .access-error{min-height:1.2em;margin:0;font-size:12px;line-height:1.5;color:#9b3d32}
+.paywall-grund{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(36,95,85,.08);font-size:14px;line-height:1.45}
 .access-error.ok{color:var(--accent)}
 .access-form .code-input{font-size:24px;letter-spacing:.42em;text-align:center;font-variant-numeric:tabular-nums;padding-left:.42em}
 .access-form .code-input::placeholder{color:#c9d3c6}
@@ -161,6 +162,7 @@ TEXTE_KONTO_DE = ("filmEyebrow:'KURZ ERKLÄRT',filmTitel:'Die Idee in 49 Sekunde
                   "tarifAuto:'Das Abo verlängert sich automatisch, bis du kündigst. Kündigen geht jederzeit, auch in der Testphase, ohne Kündigungsfrist zum Ende des laufenden Zeitraums.',"
                   "ctaTest:'Weiter zur Bestellung',ctaAbo:'Weiter zur Bestellung',wiederherstellen:'Käufe wiederherstellen',"
                   "paywallFuss:'Preise inkl. USt. Keine Anlageberatung.',agb:'Abo-Bedingungen',datenschutz:'Datenschutz',zurueck:'Zurück',"
+                  "grundAlarmFrei:'Im kostenlosen Konto ist ein Alarm enthalten. Mit Premium richtest du bis zu drei Alarme je Richtung ein.',"
                   "fehlerSchonPremium:'Du hast Premium bereits. Details siehst du unter „Mein Konto“.',fehlerAbbruch:'Der Kauf wurde abgebrochen.',"
                   "fehlerInaktiv:'Abos sind gerade nicht verfügbar.',")
 TEXTE_KONTO_EN = ("filmEyebrow:'QUICK EXPLAINER',filmTitel:'The idea in 49 seconds.',"
@@ -199,6 +201,7 @@ TEXTE_KONTO_EN = ("filmEyebrow:'QUICK EXPLAINER',filmTitel:'The idea in 49 secon
                   "tarifAuto:'The subscription renews automatically until you cancel. You can cancel any time, also during the trial, effective at the end of the current period.',"
                   "ctaTest:'Continue to order',ctaAbo:'Continue to order',wiederherstellen:'Restore purchases',"
                   "paywallFuss:'Prices incl. VAT. Not investment advice.',agb:'Subscription terms',datenschutz:'Privacy',zurueck:'Back',"
+                  "grundAlarmFrei:'Your free account includes one alert. With Premium you can set up to three alerts in each direction.',"
                   "fehlerSchonPremium:'You already have Premium. See „My account“ for details.',fehlerAbbruch:'The purchase was cancelled.',"
                   "fehlerInaktiv:'Subscriptions are not available right now.',")
 KONTO_JS = (ROOT / "tools" / "konto.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "verlauf.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "kontomenue.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "film.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "kontoansicht.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "feedback.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "faq.js").read_text(encoding="utf-8") + "\n" + (ROOT / "tools" / "ki.js").read_text(encoding="utf-8").replace(

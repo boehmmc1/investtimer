@@ -3,6 +3,7 @@
 - /abo-bedingungen.html, /widerrufsbelehrung.html, /datenschutz-entwurf.html: Entwuerfe aus docs/rechtstexte/entwurf/ mit Band "Entwurf"
 - /test-anleitung.html: docs/testumgebung.md (nginx leitet /test-anleitung hierher)"""
 import html
+import json
 import re
 from pathlib import Path
 
@@ -91,6 +92,23 @@ def seite(titel, band, md):
     return KOPF.replace("__TITEL__", html.escape(titel)).replace("__BAND__", band) + md_zu_html(md) + FUSS
 
 
+def testkonten_tabelle():
+    """Tabelle der Testkonten aus tools/testkonten.json (dieselbe Quelle wie das Zuruecksetzen, Befund 04.12.2026)."""
+    k = json.loads((ROOT / "tools" / "testkonten.json").read_text(encoding="utf-8"))["konten"]
+    return "\n".join(["| Konto | Adresse | Zustand nach dem Zurücksetzen |", "|---|---|---|"] +
+                     ["| %s | %s | %s |" % (n, v["email"], v["zustand"]) for n, v in k.items()])
+
+
+TABELLE = re.compile(r"(<!-- testkonten:anfang -->\n).*?(\n<!-- testkonten:ende -->)", re.S)
+
+
+def anleitung_md(md):
+    """Ersetzt die Tabelle zwischen den Markierungen; fehlen die Markierungen, bricht der Bau ab (sonst liefe die Anleitung auseinander)."""
+    if not TABELLE.search(md):
+        raise SystemExit("docs/testumgebung.md: Markierungen testkonten:anfang/ende fehlen")
+    return TABELLE.sub(lambda m: m.group(1) + testkonten_tabelle() + m.group(2), md)
+
+
 def bauen(ziel):
     ziel = Path(ziel)
     band = "ENTWURF – nur Testumgebung, nicht veröffentlicht, vor Verwendung anwaltlich prüfen"
@@ -101,7 +119,7 @@ def bauen(ziel):
     anleitung = ROOT / "docs" / "testumgebung.md"
     if anleitung.exists():
         (ziel / "test-anleitung.html").write_text(seite("Testanleitung", "TESTUMGEBUNG – Anleitung zum Durchklicken",
-                                                        anleitung.read_text(encoding="utf-8")), encoding="utf-8")
+                                                        re.sub(r"<!-- testkonten:(anfang|ende) -->\n?", "", anleitung_md(anleitung.read_text(encoding="utf-8")))), encoding="utf-8")
 
 
 if __name__ == "__main__":

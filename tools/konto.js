@@ -6,7 +6,7 @@ const app=()=>window.InvestTimerApp||null;
 const PAYWALL_AN=__PAYWALL_AN__,KLEINUNTERNEHMER=__KLEINUNTERNEHMER__,TESTWERKZEUGE=__TESTWERKZEUGE__,TARIFE_STD={monatlich:{preis:'4,99 €'},jaehrlich:{preis:'39,99 €'}};
 let kuendigenFrage=false,kuendigenMeldung='',twMeldung='';
 IT.kostenlosAn=__KOSTENLOS__;IT.premiumPflicht=__PREMIUM_PFLICHT__;  /* Befund 04.12.: Gasttexte versprechen live nur, wenn Premium nicht noetig ist */  /* Block H: kostenloses Konto (1 Alarm, Beispielfragen) */
-let konto=null,kontoOpener=null,kontoHinweis='',tarifWahl='jaehrlich',kontoAnsicht='konto';
+let konto=null,kontoOpener=null,kontoHinweis='',paywallGrund='',tarifWahl='jaehrlich',kontoAnsicht='konto';
 const kontoDlg=document.createElement('dialog');kontoDlg.id='konto-dialog';kontoDlg.className='modal access-dialog konto-dialog';kontoDlg.setAttribute('aria-labelledby','konto-title');document.body.append(kontoDlg);
 const datum=ms=>ms?new Date(ms).toLocaleDateString(document.documentElement.lang==='en'?'en-US':'de-DE',{day:'numeric',month:'long',year:'numeric'}):'—';
 const verwaltenUrl={apple:'https://apps.apple.com/account/subscriptions',google:'https://play.google.com/store/account/subscriptions'};
@@ -46,7 +46,7 @@ function paywall(){
  const satz=app()?(test?t('tarifTest').replace('{danach}',nach).replace('{datum}',datum(Date.now()+30*864e5)):nach)+' '+t('tarifAuto')
   :test?t(tarifWahl==='jaehrlich'?'satzJahr':'satzMonat').replace('{tage}','30').replace('{datum}',erste):t(tarifWahl==='jaehrlich'?'satzJahrOhne':'satzMonatOhne');
  const ust=t((k.kleinunternehmer!=null?k.kleinunternehmer:KLEINUNTERNEHMER)?'ustKlein':'ustInkl');
- return '<p>'+t('paywallIntro')+'</p><ul class="premium-vorteile">'+['v1','v2','v3','v4','v5'].map(v=>'<li'+(v==='v4'?' class="ki"':'')+'>'+t(v)+'</li>').join('')+'</ul>'
+ return (paywallGrund?'<p class="paywall-grund" role="status">'+esc(t(paywallGrund))+'</p>':'')+'<p>'+t('paywallIntro')+'</p><ul class="premium-vorteile">'+['v1','v2','v3','v4','v5'].map(v=>'<li'+(v==='v4'?' class="ki"':'')+'>'+t(v)+'</li>').join('')+'</ul>'
   +'<div class="tarife" role="radiogroup" aria-label="'+t('tarifWahl')+'">'+karte('jaehrlich','<span class="tarif-badge">'+t('tarifSpar')+'</span>')+karte('monatlich')+'</div>'
   +'<p class="tarif-bedingung">'+satz+'</p>'
   +'<p class="access-error" id="paywall-fehler" role="alert">'+esc(kontoHinweis)+'</p>'
@@ -102,8 +102,8 @@ async function ladeKonto(abgleich){
  try{konto=await api(abgleich?'konto/abgleich':'konto',abgleich?{method:'POST'}:{})}catch(x){if(x==='login'||x===401){schliesseKonto();IT.abmelden();return}konto={fehler:true}}
  kontoLink();
 }
-async function oeffneKonto(opener,ansicht,abgleich){
- kontoOpener=opener;kontoHinweis='';pwCode=false;pwMeldung='';kontoAnsicht=ansicht||'konto';if(!konto)renderKonto();
+async function oeffneKonto(opener,ansicht,abgleich,grund){
+ kontoOpener=opener;kontoHinweis='';paywallGrund=grund||'';  /* grund: Textschluessel, warum die Abo-Ansicht aufgeht (z. B. Alarm-Grenze im kostenlosen Konto) */pwCode=false;pwMeldung='';kontoAnsicht=ansicht||'konto';if(!konto)renderKonto();
  if(!kontoDlg.open){kontoDlg.showModal();document.body.classList.add('access-open')}
  await ladeKonto(abgleich);if(kontoAnsicht==='paywall'&&konto&&konto.premium)kontoAnsicht='konto';renderKonto();$('#konto-title').focus({preventScroll:true});
 }
@@ -131,7 +131,7 @@ kontoDlg.addEventListener('click',async e=>{
  if(b.id==='close-konto')schliesseKonto();
  else if(b.dataset.zeigeKonto){const i=$('#'+b.dataset.zeigeKonto),an=i.type==='password';i.type=an?'text':'password';b.setAttribute('aria-pressed',an);b.textContent=t(an?'pwVerbergenKurz':'pwZeigenKurz')}
  else if(b.id==='pw-per-code'){b.disabled=true;await pwCodeAnfordern()}
- else if(b.id==='paywall-auf'){kontoAnsicht='paywall';kontoHinweis='';renderKonto();$('#konto-title').focus({preventScroll:true})}
+ else if(b.id==='paywall-auf'){kontoAnsicht='paywall';kontoHinweis='';paywallGrund='';renderKonto();$('#konto-title').focus({preventScroll:true})}
  else if(b.id==='paywall-zurueck'){if(konto&&konto.ausgeloggt){schliesseKonto();return}kontoAnsicht='konto';kontoHinweis='';renderKonto();$('#konto-title').focus({preventScroll:true})}
  else if(b.id==='abo-kuendigen'){kuendigenFrage=true;renderKonto();$('#abo-kuendigen-ja')?.focus()}
  else if(b.id==='abo-kuendigen-nein'){kuendigenFrage=false;renderKonto();$('#abo-kuendigen')?.focus()}

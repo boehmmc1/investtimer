@@ -206,6 +206,10 @@ async def lauf_groesse(p, w, h, name, voll):
         k = konten[-1]
         st = ai.stand(k) if k.get("token") else {}
         pruefe(st.get("status") in (None, "frei") and not st.get("premium"), f"{tag}: nach Abbruch kein Abo, kein Premium", st.get("status"))
+        if k.get("token"):  # Befund 04.12.2026: kostenloses Konto hat genau einen Alarm, der zweite wird verstaendlich abgelehnt
+            c1, _ = ai.api(k, "alarme", {"richtung": "ueber", "schwelle": 80, "kanal": "push"})
+            c2, d2 = ai.api(k, "alarme", {"richtung": "unter", "schwelle": 20, "kanal": "push"})
+            pruefe(c1 in (200, 201) and c2 == 403 and "kostenlos_grenze" in json.dumps(d2), f"{tag}: kostenlos: erster Alarm ok, zweiter abgelehnt (kostenlos_grenze)", (c1, c2, d2))
         if voll and PK:
             await vollstaendig(pg, tag, k)
         elif voll:
@@ -237,6 +241,8 @@ async def vollstaendig(pg, tag, k):
            f"{tag}: Bestaetigungsseite (Abo, Testphase bis, erste Abbuchung, Kuendigungslink)", t[:200])
     ok, ev = ai.zugestellt(k["email"], "Deine Bestellung", t_best)
     pruefe(ok, f"{tag}: Bestaetigungsmail zugestellt", ev)
+    c, d = ai.api(k, "alarme", {"richtung": "unter", "schwelle": 20, "kanal": "push"})
+    pruefe(c in (200, 201), f"{tag}: nach dem Upgrade ist der zweite Alarm erlaubt", (c, d))
     t_e = time.time()
     c, d = ai.werkzeug(k, "erinnerung")
     ok, ev = ai.zugestellt(k["email"], "Testphase endet", t_e)

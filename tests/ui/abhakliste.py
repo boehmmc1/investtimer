@@ -8,7 +8,7 @@ Ablaeufe (je Breite 375x812 oder 1280x860):
      Abbuchung (Monat vorspulen), Zahlungsausfall, Kuendigen im Konto, Zuruecksetzen, neues Abo (5555) + Widerruf ohne Login, Konto loeschen
   J  Neues Konto, Jahresabo mit TEST60: Registrierung, 60 Tage, Bestellen (4000 0566 5566 5556), Testphase beenden, Ein Jahr vorspulen,
      Kuendigen (Ende in einem Monat, Erstattung), Monat vorspulen -> Teilerstattung in Stripe, Zuruecksetzen, Konto loeschen
-  F  Kostenloses Konto +frei: Stand vom Vormonat, ein Alarm, der zweite fuehrt zu Premium, Beispielfrage ja, eigene Frage -> Premium
+  F  Kostenloses Konto +frei: Startzustand wie Testanleitung (1 Alarm), zweiter Alarm mit Hinweis abgelehnt, nach Upgrade erlaubt,\n     Beispielfrage ja, eigene Frage -> Premium, Zuruecksetzen stellt den Stand der Anleitung her
 Vor jedem Ablauf: Resend-Tageszaehler < IT_MAIL_GRENZE (Standard 70), sonst Abbruch (Kontingent fuer echte Anmeldecodes).
 Aufruf: /opt/investtimer-qa/venv/bin/python tests/ui/abhakliste.py --breite 375 [--ablauf N,J,F] ; Ergebnis tests/ui/../.. -> stdout"""
 import asyncio
@@ -307,35 +307,74 @@ async def ablauf_j(b, tag):
             aufraeumen(k)
 
 
+SOLL = json.loads((Path(__file__).resolve().parents[2] / "tools" / "testkonten.json").read_text(encoding="utf-8"))["konten"]
+
+
+def alarme_soll(name):
+    return sorted((a["richtung"], a["schwelle"], a.get("kanal", "push")) for a in SOLL[name]["alarme"])
+
+
+def alarme_ist(k):
+    return sorted((a["richtung"], a["schwelle"], a.get("kanal")) for a in (ai.api(k, "alarme", methode="GET")[1].get("alarme") or []))
+
+
+def premium_setzen(k, an):
+    """Upgrade fuer den Schritt 'nach Upgrade erlaubt': Berechtigung in konto.db der Testinstanz (wie nach einer Bestellung, ohne Stripe)."""
+    assert "://test." in TEST, "nur Testumgebung"
+    import sqlite3
+    from gemeinsam import TEST_KONTO_DB
+    with sqlite3.connect(TEST_KONTO_DB) as db:
+        if an:
+            db.execute("INSERT OR REPLACE INTO berechtigung (uid, status, kanal, premium_bis, stand_ms, aktualisiert) VALUES (?,?,?,?,?,?)",
+                       (k["id"], "aktiv", "promo", int(time.time() * 1000) + 3600000, 0, int(time.time())))
+        else:
+            db.execute("DELETE FROM berechtigung WHERE uid=?", (k["id"],))
+
+
 async def ablauf_f(b, tag):
+    """Kostenloses Konto (Befund 04.12.2026): Startzustand wie Testanleitung (1 Alarm), zweiter Alarm im Browser mit Hinweis abgelehnt,
+    nach Upgrade erlaubt, "Testkonto zuruecksetzen" stellt den Stand der Anleitung wieder her."""
     ctx, pg, fehler = await e.seite(b, BREITE, HOEHE)
     k = sitzung("michelboehmer0911+frei@gmail.com")
     try:
+        start = alarme_ist(k)
+        pruefe(start == alarme_soll("frei"), f"{tag}: Startzustand wie Testanleitung (Alarme {alarme_soll('frei')})", start)
+        if start != alarme_soll("frei"):
+            ai.werkzeug(k, "zuruecksetzen")  # weiter mit dem Stand der Anleitung
         await anmelden(pg, k)
         await pg.goto(TEST + "/", wait_until="networkidle")
         z = await pg.evaluate("()=>!!document.querySelector('#zeitversatz-zeile:not([hidden])')")
         pruefe(z, f"{tag}: kostenloses Konto sieht den Stand vom Vormonat")
-        alarme = ai.api(k, "alarme", methode="GET")[1].get("alarme") or []
-        for a in alarme:
-            ai.api(k, "alarme/%d" % a["id"], methode="DELETE")
-        c1, d1 = ai.api(k, "alarme", {"richtung": "ueber", "schwelle": 70, "kanal": "push"})
-        c2, d2 = ai.api(k, "alarme", {"richtung": "ueber", "schwelle": 80, "kanal": "push"})
-        pruefe(c1 in (200, 201) and c2 == 403, f"{tag}: ein Alarm moeglich, der zweite verlangt Premium", (c1, c2, d2))
-        await pg.goto(TEST + "/", wait_until="networkidle")
-        if await pg.locator("#alarm-karte button").count():
-            await pg.locator("#alarm-karte button").first.click()
-            await pg.wait_for_timeout(1500)
-            offen = await pg.evaluate("()=>!!document.querySelector('#konto-dialog[open]')||!!document.querySelector('.alarm-blatt[open]')")
-            pruefe(offen, f"{tag}: Alarm-Karte reagiert (Premium-Dialog oder Liste)")
-        c3, d3 = ai.api(k, "chat", {"frage": "Was bewegt den Wert gerade?", "verlauf": [], "sprache": "de"})
-        c4, d4 = ai.api(k, "chat", {"frage": "Eigene Frage aus dem Durchlauf %s?" % STEMPEL, "verlauf": [], "sprache": "de"})
-        pruefe(c3 == 200, f"{tag}: Beispielfrage der KI funktioniert", c3)
-        pruefe(c4 in (402, 403, 429) and ("premium" in json.dumps(d4) or "limit" in json.dumps(d4)), f"{tag}: eigene Frage fuehrt zu Premium", (c4, d4))
-        for a in ai.api(k, "alarme", methode="GET")[1].get("alarme") or []:
-            ai.api(k, "alarme/%d" % a["id"], methode="DELETE")
+        # zweiter Alarm im Browser: Premium-Dialog mit verstaendlichem Hinweis, nichts angelegt
+        await pg.click("#alarm-karte button"); await pg.wait_for_timeout(800)
+        if await pg.locator('[data-alarm="neu"]').count():
+            await pg.click('[data-alarm="neu"]'); await pg.wait_for_timeout(500)
+        await pg.click('[data-richtung="unter"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-alarm="speichern"]'); await pg.wait_for_timeout(1500)
+        grund = await pg.evaluate("()=>document.querySelector('#konto-dialog[open] .paywall-grund')?.innerText||''")
+        pruefe("ein Alarm enthalten" in grund, f"{tag}: zweiter Alarm abgelehnt mit Hinweis \"{grund}\"")
+        pruefe(alarme_ist(k) == alarme_soll("frei"), f"{tag}: kein zweiter Alarm angelegt", alarme_ist(k))
+        c2, d2 = ai.api(k, "alarme", {"richtung": "unter", "schwelle": 20, "kanal": "push"})
+        pruefe(c2 == 403 and "kostenlos_grenze" in json.dumps(d2), f"{tag}: API lehnt den zweiten Alarm ab (403 kostenlos_grenze)", (c2, d2))
+        # nach Upgrade erlaubt
+        premium_setzen(k, True)
+        c3, d3 = ai.api(k, "alarme", {"richtung": "unter", "schwelle": 20, "kanal": "push"})
+        pruefe(c3 in (200, 201) and len(alarme_ist(k)) == 2, f"{tag}: nach Upgrade ist der zweite Alarm erlaubt", (c3, alarme_ist(k)))
+        premium_setzen(k, False)
+        c5, d5 = ai.api(k, "chat", {"frage": "Was bewegt den Wert gerade?", "verlauf": [], "sprache": "de"})
+        c6, d6 = ai.api(k, "chat", {"frage": "Eigene Frage aus dem Durchlauf %s?" % STEMPEL, "verlauf": [], "sprache": "de"})
+        pruefe(c5 == 200, f"{tag}: Beispielfrage der KI funktioniert", c5)
+        pruefe(c6 in (402, 403, 429) and ("premium" in json.dumps(d6) or "limit" in json.dumps(d6)), f"{tag}: eigene Frage fuehrt zu Premium", (c6, d6))
+        # Zuruecksetzen stellt den Stand der Anleitung her
+        ai.werkzeug(k, "zuruecksetzen")
+        pruefe(alarme_ist(k) == alarme_soll("frei"), f"{tag}: \"Testkonto zuruecksetzen\" stellt den Stand der Anleitung her", alarme_ist(k))
         pruefe(not fehler, f"{tag}: keine Konsolenfehler (Ablauf F)", fehler[:3])
     finally:
         await ctx.close()
+        try:
+            premium_setzen(k, False)
+        except Exception:
+            pass
 
 
 def aufraeumen(k):

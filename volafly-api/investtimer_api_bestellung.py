@@ -487,6 +487,26 @@ def _it_uhr_vorspulen(uhr, ziel):
     return True
 
 
+def _it_testkonto_alarme(uid, email):
+    """Befund 04.12.2026: Fertige Testkonten ohne Abo (frei) bekommen beim Zuruecksetzen genau die Alarme aus tools/testkonten.json
+    (dieselbe Quelle wie Testanleitung und tools/testkonten.py). Andere Konten: Alarme bleiben. Rueckgabe: Anzahl oder None."""
+    import investtimer_alarme as _al
+    try:
+        with open(os.environ.get("IT_TESTKONTEN", "/var/www/investtimer-test/tools/testkonten.json"), encoding="utf-8") as f:
+            konten = json.load(f)["konten"]
+    except (OSError, ValueError, KeyError):
+        return None
+    k = next((v for v in konten.values() if v.get("email", "").lower() == (email or "").lower() and not v.get("abo")), None)
+    if not k:
+        return None
+    for a in _al.liste(uid)["alarme"]:
+        _al.loeschen(uid, a["id"])
+    for a in k.get("alarme", []):
+        kanal = a.get("kanal", "push")
+        _al.neu(uid, a["richtung"], a["schwelle"], kanal, email if kanal != "push" else None)
+    return len(k.get("alarme", []))
+
+
 @app.post("/v1/investtimer/test/werkzeug")
 async def it_test_werkzeug(request: Request):
     return await _it_thread(_it_test_werkzeug_sync, request, await _it_json(request))
@@ -525,7 +545,9 @@ def _it_test_werkzeug_sync(request, _body):
                 db.execute("DELETE FROM %s WHERE uid=?" % tab, (uid,))
         with _vertrag._db() as db:
             db.execute("DELETE FROM abo_mail WHERE schluessel LIKE ?", (uid + ":%",))
-        return {"ok": True, "meldung": "Testkonto zurückgesetzt: kein Abo, Testphase wieder frei.", "konto": _konto.status(uid)}
+        alarme_neu = _it_testkonto_alarme(uid, email)
+        return {"ok": True, "meldung": "Testkonto zurückgesetzt: kein Abo, Testphase wieder frei." + (" Alarme wie in der Testanleitung: %d." % alarme_neu if alarme_neu is not None else ""),
+                "konto": _konto.status(uid)}
     if not uhr or not abo:
         return _JSONResp({"error": "kein_testabo"}, status_code=404)
     jetzt = _it_jetzt_stripe(kunde)

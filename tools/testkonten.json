@@ -1,0 +1,11 @@
+{
+ "hinweis": "Eine Quelle fuer die Testkonten (Befund Michel 04.12.2026): tools/testkonten.py stellt genau diesen Stand her und prueft ihn (pruefen), tools/testseiten.py erzeugt daraus die Tabelle der Testanleitung. status = erwarteter konto.status nach dem Zuruecksetzen.",
+ "konten": {
+  "frei": {"email": "michelboehmer0911+frei@gmail.com", "zustand": "kostenloses Konto: Stand vom Vormonat, 1 Alarm angelegt (über 80, E-Mail), Beispielfragen der KI", "abo": null, "status": "frei",
+           "alarme": [{"richtung": "ueber", "schwelle": 80, "kanal": "email"}]},
+  "monat": {"email": "michelboehmer0911+monat@gmail.com", "zustand": "Monatsabo in der Testphase (30 Tage)", "abo": {"tarif": "monatlich", "test": 30}, "status": "test", "alarme": []},
+  "jahr": {"email": "michelboehmer0911+jahr@gmail.com", "zustand": "Jahresabo bezahlt", "abo": {"tarif": "jaehrlich", "test": 0}, "status": "aktiv", "alarme": []},
+  "gekuendigt": {"email": "michelboehmer0911+gekuendigt@gmail.com", "zustand": "Monatsabo gekündigt, läuft zum Monatsende aus", "abo": {"tarif": "monatlich", "test": 0, "kuendigen": true}, "status": "gekuendigt", "alarme": []},
+  "partner": {"email": "michelboehmer0911+partner@gmail.com", "zustand": "Jahresabo mit Partner-Code TEST60 (60 Tage Testphase)", "abo": {"tarif": "jaehrlich", "test": 60, "code": "TEST60"}, "status": "test", "alarme": []}
+ }
+}

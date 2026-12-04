@@ -11,13 +11,15 @@ Diese Anleitung als Seite: https://test.investtimer.net/test-anleitung
 ## Testkonten
 Anmeldung immer **per Code**: E-Mail eingeben, „Code per E-Mail“, den 6-stelligen Code aus der Mail eingeben (kein Passwort nötig).
 
-| Konto | Adresse | Zustand |
+<!-- testkonten:anfang -->
+| Konto | Adresse | Zustand nach dem Zurücksetzen |
 |---|---|---|
-| frei | michelboehmer0911+frei@gmail.com | kostenloses Konto (Stand vom Vormonat, 1 Alarm, Beispielfragen) |
+| frei | michelboehmer0911+frei@gmail.com | kostenloses Konto: Stand vom Vormonat, 1 Alarm angelegt (über 80, E-Mail), Beispielfragen der KI |
 | monat | michelboehmer0911+monat@gmail.com | Monatsabo in der Testphase (30 Tage) |
 | jahr | michelboehmer0911+jahr@gmail.com | Jahresabo bezahlt |
 | gekuendigt | michelboehmer0911+gekuendigt@gmail.com | Monatsabo gekündigt, läuft zum Monatsende aus |
 | partner | michelboehmer0911+partner@gmail.com | Jahresabo mit Partner-Code TEST60 (60 Tage Testphase) |
+<!-- testkonten:ende -->
 
 Für eine **neue Registrierung** frei wählbar: michelboehmer0911+neu1@gmail.com, +neu2@, +neu3@ … (jede Adresse nur einmal, danach
 „Testkonto zurücksetzen“ oder eine neue Nummer nehmen).
@@ -65,7 +67,7 @@ auf Konto, Stripe und Mails (über die Stripe-Testuhr des Kontos; Vorspulen daue
 - [ ] **Code:** neues Konto, Bestellseite mit `TEST60` → „60 Tage kostenlos“, Datum verschiebt sich; `GIBTSNICHT` → Fehlermeldung
 - [ ] **Zahlungsausfall:** „Zahlungsausfall simulieren“ → Status „Zahlung offen“, Mail „Zahlung fehlgeschlagen“
 - [ ] **Konto löschen:** Abo vorher kündigen bzw. Testkonto zurücksetzen, dann Konto → „Konto löschen“ → Mail „Dein InvestTimer-Konto ist gelöscht“
-- [ ] **Kostenloses Konto:** +frei → Stand vom Vormonat, ein Alarm möglich (der zweite öffnet den Premium-Dialog), Beispielfragen der KI funktionieren, eigene Frage führt zu Premium
+- [ ] **Kostenloses Konto:** +frei → Stand vom Vormonat, ein Alarm ist schon angelegt (über 80). Ein zweiter Alarm wird abgelehnt: der Premium-Dialog öffnet sich mit dem Hinweis „Im kostenlosen Konto ist ein Alarm enthalten. Mit Premium richtest du bis zu drei Alarme je Richtung ein.“ Nach dem Upgrade (Bestellung oder Testwerkzeug „Premium an“) lässt sich der zweite Alarm anlegen. Beispielfragen der KI funktionieren, eigene Frage führt zu Premium. Danach „Testkonto zurücksetzen“.
 
 ## Rechtstexte (Entwürfe, nur hier sichtbar)
 - [Abo-Bedingungen](/abo-bedingungen.html) · [Widerrufsbelehrung](/widerrufsbelehrung.html) · [Datenschutz-Ergänzungen](/datenschutz-entwurf.html)

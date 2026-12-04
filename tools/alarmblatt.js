@@ -196,7 +196,7 @@ async function speichern(knopf){
   daten=z.alarm?await api('alarme/'+z.alarm.id,{method:'PATCH',body:JSON.stringify(body)}):await api('alarme',{method:'POST',body:JSON.stringify(body)});
   IT.alarmKanalStandard=kanal;melden();
   z.start=[z.richtung,z.schwelle,z.push,z.email].join();
- }catch(x){if(x==='kostenlos_grenze'||x==='premium'){zu();IT.oeffneKonto&&IT.oeffneKonto(null,'paywall');return}z.fehler=x==='doppelt'?at('doppelt'):x==='richtung_voll'?at(z.richtung==='ueber'?'vollUeber':'vollUnter'):at('fehler');renderBlatt('.blatt-fehler');return}
+ }catch(x){if(x==='kostenlos_grenze'||x==='premium'){zu();IT.oeffneKonto&&IT.oeffneKonto(null,'paywall',false,x==='kostenlos_grenze'?'grundAlarmFrei':'');return}z.fehler=x==='doppelt'?at('doppelt'):x==='richtung_voll'?at(z.richtung==='ueber'?'vollUeber':'vollUnter'):at('fehler');renderBlatt('.blatt-fehler');return}
  const p=await pushPruefen();
  if(p){z.pushHinweis='<p><b>'+esc(at('gespeichert'))+'</b></p>'+p;z.alarm=liste().find(a=>a.richtung===z.richtung&&a.schwelle===z.schwelle)||z.alarm;renderBlatt('.blatt-push');return}
  zu();typeof toast==='function'&&toast(at('gespeichert'));
