@@ -357,6 +357,14 @@ def _it_stripe_webhook_sync(roh):
         return {"ok": True}
     if not uid:
         return {"ok": True}
+    # Befund 04.12.2026: verspaetete Ereignisse eines geloeschten oder ersetzten Stripe-Kunden (z. B. nach "Testkonto zuruecksetzen")
+    # duerfen den Stand nicht ueberschreiben: anderer Kunde als gespeichert -> ignorieren; ohne Eintrag ein beendetes Abo -> nichts zu tun.
+    if typ != "checkout.session.completed" and kunde:
+        gespeichert = (_konto.roh(uid) or {})
+        if gespeichert.get("stripe_kunde") and gespeichert["stripe_kunde"] != kunde:
+            return {"ok": True, "ignoriert": "anderer_kunde"}
+        if not gespeichert and (typ == "customer.subscription.deleted" or o.get("status") in ("canceled", "incomplete_expired")):
+            return {"ok": True, "ignoriert": "kein_konto"}
     # Mehrfachzustellung/Reihenfolge unkritisch: es gilt immer der frisch abgerufene Stand bei Stripe; Mails sind einmalig je Anlass
     if kunde:
         _konto.stripe_kunde_setzen(uid, kunde)
