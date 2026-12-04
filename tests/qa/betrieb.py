@@ -49,7 +49,7 @@ def dienste():
 
 def nginx_wirksam():
     """Ein abgelehnter Reload faellt sonst nicht auf: nginx -t und systemctl reload melden Erfolg, der Master behaelt die alte Konfiguration."""
-    worker = sh("ps -o lstart= -C nginx --sort=-start_time | tail -1")
+    worker = sh("ps -o lstart=,args= -C nginx | grep 'worker process' | head -1 | cut -c1-24")  # nur Worker; der Master startet bei reload nicht neu
     import email.utils
     try:
         start = datetime.strptime(worker.strip(), "%a %b %d %H:%M:%S %Y").timestamp()

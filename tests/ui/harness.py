@@ -177,7 +177,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 'geraete': 0, 'max': 5, 'vapid': 'BNrcZE0FOPtHxiqv0ALj', 'email': EMAIL})
         if pfad in ('/', '/index.html'):
             # Testumgebungs-Build: das rote Band oben ist kein Teil des Produkts und verschiebt alle Lagepruefungen (QA 03.12.2026)
-            html = (PUBLIC / 'index.html').read_text(encoding='utf-8')
+            html = (Path(self.directory) / 'index.html').read_text(encoding='utf-8')  # das tatsaechlich ausgelieferte Verzeichnis (test_update: Build A/B)
             ohne = re.sub(r'<div class="test-band"[^>]*>[^<]*</div>', '', html, count=1)
             if ohne != html:
                 roh = ohne.encode('utf-8')
