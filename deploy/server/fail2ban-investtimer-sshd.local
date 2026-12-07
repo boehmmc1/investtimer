@@ -1,0 +1,9 @@
+# Server-Absicherung F1 (Sammelauftrag 07.12.2026): massvolle Werte fuer sshd
+# Michels Anschluss sperrt sich nicht dauerhaft aus: Sperre endet nach 1 Stunde; Notfall Browser-Konsole bei Hostinger
+# Rueckweg: Datei loeschen, "fail2ban-client reload"
+[sshd]
+enabled  = true
+maxretry = 5
+findtime = 10m
+bantime  = 1h
+ignoreip = 127.0.0.1/8 ::1

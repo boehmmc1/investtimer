@@ -1,0 +1,9 @@
+[Unit]
+Description=InvestTimer: Sicherung ausser Haus sofort scharf schalten, sobald /root/.investtimer/backup.env angelegt oder geaendert wird
+
+[Path]
+PathChanged=/root/.investtimer/backup.env
+Unit=investtimer-sicherung-extern.service
+
+[Install]
+WantedBy=paths.target

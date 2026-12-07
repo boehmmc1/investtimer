@@ -1,0 +1,9 @@
+[Unit]
+Description=InvestTimer: verschluesselte Sicherung ausser Haus (restic; ohne /root/.investtimer/backup.env lokales Test-Repo)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Sicherung ausser Haus" --umgebung live --max 1800 -- /usr/local/sbin/investtimer-sicherung-extern
+TimeoutStartSec=1900
+Nice=10

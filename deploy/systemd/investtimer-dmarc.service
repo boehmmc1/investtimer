@@ -1,0 +1,6 @@
+[Unit]
+Description=InvestTimer: DMARC/SPF/DKIM taeglich pruefen, Aenderung per Mail melden
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "DMARC-Pruefung" --umgebung live --max 120 -- /usr/bin/python3 /usr/local/sbin/investtimer-dmarc-pruefen
