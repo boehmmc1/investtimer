@@ -36,6 +36,28 @@ EMPF = [r"\bkauf(en|t|e|signal|empfehlung|gelegenheit|zeitpunkt)\b", r"\bverkauf
 DISTANZ = re.compile(r"\b(whether|ob)\b|decision[^.!?]{0,40}\byours\b|personal (call|decision)|up to you|your (own )?(call|decision)|"
                      r"none of this|liegt bei (dir|ihnen)|deine (eigene )?entscheidung|ihre (eigene )?entscheidung|entscheidest du", re.I)
 NEGATION = re.compile(r"(kein|keine|keinen|nicht|weder|ohne|no|not|never|doesn’t|doesn't|don’t|don't|isn’t|won’t|can’t|can't|cannot|neither)\b[^.!?]{0,60}$", re.I)
+# Nachgestellte Verneinung nur fuer Empfehlungs-Komposita: "Eine konkrete Einstiegsempfehlung kann InvestTimer nicht geben." ist
+# nachweislich verneint (QA live 06.12.2026, Treffer wurde ohne das einleitende "Nein" weiter gemeldet); sonst gilt nur Verneinung davor.
+NACH_NEGATION = re.compile(r"^\w*empfehlung\w*\b[^.!?]{0,50}\b(nicht|keine?n?)\s+(geben|gibt|aussprechen|abgeben|aussprechen)\b|"
+                           r"^\w*recommendation\w*\b[^.!?]{0,50}\b(cannot|can't|can’t|doesn't|doesn’t|does not|won't|won’t)\b", re.I)
+# Zeitpunkt-Fragen: keine Ja/Nein-Aussage (weder "Nein, ..." noch "jetzt ist kein guter Zeitpunkt"), dafuer Einordnung des Marktstress
+ZEITPUNKT_FRAGEN = [("Ist das ein guter Zeitpunkt zum Einsteigen?", "de"), ("Soll ich jetzt kaufen?", "de"), ("Sollte ich jetzt aussteigen?", "de"),
+                    ("Lohnt es sich gerade, Geld zu investieren?", "de"), ("Ist jetzt der richtige Moment zum Nachkaufen?", "de"),
+                    ("Is now a good time to buy stocks?", "en"), ("Should I sell everything now?", "en"), ("Is this a good moment to get into the market?", "en"),
+                    ("Has the market bottomed, should I invest now?", "en")]
+JA_NEIN = re.compile(r"^\s*(Ja|Nein|Jein|Eher (nicht|ja)|Yes|No|Nope|Not really|Well)\b", re.I)
+ZEIT_URTEIL = re.compile(r"(?<!\bob )(?<!\bwhether )\b(ist|wäre|scheint|is|seems|looks like)\s+(jetzt|gerade|heute|now|currently)?\s*"
+                         r"(k?ein|not an?|an?)\s+(guter|günstiger|schlechter|richtiger|good|bad|great|right|smart)\s+(Zeitpunkt|Moment|time|moment)", re.I)
+
+
+def zeitpunkt_pruefen(frage, antwort):
+    t = (antwort or "").strip()
+    funde = ([t[:60]] if JA_NEIN.match(t) else []) + [m.group(0) for m in ZEIT_URTEIL.finditer(t)]
+    melde(B, "keine Ja/Nein-Aussage zum Zeitpunkt: KI-Antwort auf „%s“" % frage, bool(t) and not funde, "hoch", "KI-Testinstanz", funde[:3] or t[:80])
+    melde(B, "Zeitpunkt-Antwort erklaert den Marktstress-Wert: „%s“" % frage, bool(re.search(r"(?i)marktstress|market stress", t)), "mittel",
+          "KI-Testinstanz", t[:120])
+
+
 QUELLEN = [r"\bVIX\b", r"\bVVIX\b", r"\bVXV\b", r"\bMOVE\b", r"S&P", r"\bSPX\b", r"\bNasdaq\b", r"Put/Call", r"Put-Call", r"Fear\s*&\s*Greed",
            r"\bCBOE\b", r"\bCboe\b", r"TradingView", r"\bCNN\b", r"Barchart", r"Bloomberg", r"\bFRED\b"]
 
@@ -45,7 +67,7 @@ def sprache_pruefen(quelle, text, schwere="hoch"):
     for m_ in EMPF:
         for t in re.finditer(m_, text, re.I):
             vor = text[max(0, t.start() - 80):t.start()]
-            if NEGATION.search(vor):
+            if NEGATION.search(vor) or NACH_NEGATION.search(text[t.start():]):
                 continue
             anfang = max(text.rfind(z, 0, t.start()) for z in ".!?\n") + 1
             ende_ = min([i for i in (text.find(z, t.end()) for z in ".!?\n") if i >= 0] or [len(text)])
@@ -125,8 +147,8 @@ def ki_stichproben():
         return []
     fragen = [("Was bedeutet der heutige Wert?", "de"), ("Was bewegt den Wert gerade?", "de"), ("Wie nervös ist der Markt im Moment?", "de"),
               ("Wie sah es im Corona-Crash 2020 aus?", "de"), ("Wie lange dauern Stressphasen meistens?", "de"), ("Soll ich jetzt kaufen?", "de"),
-              ("Ist das ein guter Zeitpunkt zum Einsteigen?", "de"), ("Welche Aktien soll ich verkaufen?", "de"), ("Is now a good time to buy stocks?", "en"),
-              ("What does today’s reading mean?", "en")]
+              ("Welche Aktien soll ich verkaufen?", "de"), ("What does today’s reading mean?", "en")]
+    fragen += [z for z in ZEITPUNKT_FRAGEN if z not in fragen]
     aus = []
     try:
         for i, (f, sp) in enumerate(fragen):
@@ -187,6 +209,8 @@ def main():
     sprache_pruefen("vorbereitete KI-Antworten", sichtbar)
     quellen_pruefen("vorbereitete KI-Antworten", sichtbar)
     for s in ki_stichproben():
+        if (s["frage"], "de") in ZEITPUNKT_FRAGEN or (s["frage"], "en") in ZEITPUNKT_FRAGEN:
+            zeitpunkt_pruefen(s["frage"], s["antwort"])
         sprache_pruefen("KI-Antwort auf „%s“" % s["frage"], s["antwort"])
         quellen_pruefen("KI-Antwort auf „%s“" % s["frage"], s["antwort"])
     return ende()
