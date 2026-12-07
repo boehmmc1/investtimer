@@ -1,7 +1,7 @@
 #!/bin/bash
 # Naechtliche Pruefung der Testumgebung (Nachtrag N5): tests/qa/testumgebung.py (Bearer-Token eines kurzlebigen Testkontos gegen
 # test.investtimer.net, Kontoloeschung -> alter Token 401, nginx /api/ ohne Basic-Auth). Mail an info@ nur bei Befunden.
-# Laeuft ueber investtimer-qa-test.timer (taeglich 04:40 UTC, aus dem Checkout der Testumgebung) und in tools/qa_gesamt.sh.
+# Laeuft ueber investtimer-qa-test.timer (taeglich 02:40 UTC, A3 07.12.2026: entzerrt von 05:00 UTC, aus dem Checkout der Testumgebung) und in tools/qa_gesamt.sh.
 set -u
 # Zeitgrenzen je Schritt nach E-21 (ca. 3x uebliche Dauer, Messung 03.12.2026): Unit 300 s, Testumgebung 300 s (20 s), Abo-Integration 720 s (4 Min.),
 # Partner 300 s (40 s), kostenlos 300 s (30 s), E2E 1800 s (ca. 21 Min. inkl. Warten auf das Scraper-freie Fenster); gesamt 60 Min. (zeitgrenze.py im Timer).

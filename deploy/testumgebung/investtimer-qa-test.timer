@@ -1,8 +1,8 @@
 [Unit]
-Description=InvestTimer: Testumgebung naechtlich pruefen (04:40 UTC)
+Description=InvestTimer: Testumgebung naechtlich pruefen (02:40 UTC)
 
 [Timer]
-OnCalendar=*-*-* 04:40:00 UTC
+OnCalendar=*-*-* 02:40:00 UTC
 Persistent=true
 
 [Install]
