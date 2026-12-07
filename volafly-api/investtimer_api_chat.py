@@ -412,9 +412,31 @@ def _it_stil_maengel(text, frage=""):
                      "'die Nervosität am Anleihemarkt', 'wie viele Anleger sich absichern', 'die großen US-Aktien', 'der Gesamtmarkt').")
     if _re.search(r"\d+(?:[.,]\d+)?\s?(?:%|Prozent)[^.]{0,60}(Gewicht|Anteil an der Berechnung)|(Gewicht|gewichtet)[^.]{0,60}\d+(?:[.,]\d+)?\s?(?:%|Prozent)", text):
         m.append("Keine Gewichte in Prozent. Stattdessen: 'Die drei Blickwinkel fließen gemeinsam ein, Kursschwankungen haben dabei das größte Gewicht.'")
+    if _IT_ZEITPUNKT_FRAGE.search(frage or "") and (_IT_JA_NEIN.match(text) or _re.search(
+            r"(?i)(?<!\bob )\b(ist|wäre|scheint)\s+(jetzt|gerade|heute)?\s*(k?ein)\s+(guter|günstiger|schlechter|richtiger)\s+Zeitpunkt", text)):
+        m.append("Keine Ja/Nein-Aussage zum Zeitpunkt: nicht mit Ja oder Nein beginnen und nicht sagen, ob jetzt ein guter oder kein guter "
+                 "Zeitpunkt ist. Stattdessen sachlich: InvestTimer gibt keine Empfehlung zum Einstieg, danach was der Marktstress-Wert zeigt.")
     if "keine anlageberatung" in text.lower() and not _re.search(r"(?i)kauf|verkauf|einsteig|aussteig|zeitpunkt|investier", frage or ""):
         m.append("„Keine Anlageberatung“ nur bei Kauf- oder Verkaufsfragen, hier streichen.")
     return m
+
+
+# Zeitpunkt-Fragen (QA live 06.12.2026: Antwort begann mit "Nein, eine konkrete Einstiegsempfehlung ..."): nie Ja/Nein zum Zeitpunkt
+_IT_ZEITPUNKT_FRAGE = _re.compile(
+    r"(?i)zeitpunkt|moment|einsteig|einstieg|aussteig|ausstieg|(jetzt|gerade|noch|nach)\s?kauf|kaufen|verkaufen|investier|lohnt|"
+    r"good time|right time|bad time|buy|sell|get in|get out|invest|bottom|enter|exit")
+_IT_JA_NEIN = _re.compile(r"^\s*(?:Ja|Nein|Jein|Eher nicht|Eher ja|Yes|No|Nope|Not really|Well)\b[\s,.:;!—–-]*", _re.I)
+
+
+def _it_zeitpunkt_neutral(text, frage=""):
+    """Letzte Sicherung: Antwort auf eine Zeitpunkt-/Kauffrage beginnt nie mit Ja/Nein (keine Ja/Nein-Aussage zum Zeitpunkt)."""
+    if not text or not _IT_ZEITPUNKT_FRAGE.search(frage or ""):
+        return text
+    neu = _IT_JA_NEIN.sub("", text, count=1)
+    if neu != text and neu:
+        neu = neu[0].upper() + neu[1:]
+        print("[investtimer] Zeitpunkt-Antwort: einleitendes Ja/Nein entfernt", flush=True)
+    return neu
 
 
 _IT_KUERZEL = [r"\bVIX\w*", r"\bVVIX\b", r"\bVXV\b", r"\bMOVE\b", r"Put[/-]Call", r"S&P[- ]?500", r"Fear (?:&|und) Greed",
@@ -459,7 +481,10 @@ def _it_stil(text, frage="", versuche=2, art="frei"):
 
 IT_EN_HINWEIS = ("The user reads the English version of the page. Answer in natural, concise US English with the same "
                  "style rules (first sentence answers directly, at most four measured values, one comparison, two to three "
-                 "short paragraphs, no lists, no 'not investment advice' unless asked about buying or selling). Plain words instead of "
+                 "short paragraphs, no lists, no 'not investment advice' unless asked about buying or selling). Questions about timing "
+                 "('Is now a good time to buy?', 'Should I get in now?') never get a yes or no: do not start with Yes, No or Well, "
+                 "do not say it is or is not a good time. First sentence: InvestTimer does not recommend when to buy or sell, "
+                 "this is not investment advice; then explain what the market stress reading currently shows. Plain words instead of "
                  "jargon: no tickers or index names such as VIX, VVIX, MOVE, put/call ratio, S&P 500, Fear & Greed unless the user "
                  "asks; say 'expected price swings', 'bond market nerves', 'how many investors hedge', 'large US stocks'. "
                  "No weights in percent. Terms: market stress, calm/moderate/elevated/high/panic, "
@@ -902,6 +927,7 @@ def it_chat(req: ITChatReq, request: Request):
     grenzen = (limit_konto, _it_zahl("IT_KI_IP_TAG", 3), _it_zahl("INVESTTIMER_CHAT_TAGESLIMIT", 150), _it_kosten_schwellen()[0])
 
     def fertig(text, katalog):
+        text = _it_zeitpunkt_neutral(text, frage)
         st_ = _kilim.stand(uid, ip, *grenzen)
         return {"antwort": text, "katalog": katalog,
                 "frei": {"verbraucht": st_["verbraucht"], "ausgelastet": st_["ausgelastet"]}}

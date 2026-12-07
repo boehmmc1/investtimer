@@ -40,7 +40,7 @@ with open(ziel, "a") as f:
 EOP
 }
 schritt "Unit-Tests Abo"; log unit.log
-timeout 300 python3 -m unittest tests/test_abo.py tests/test_konto.py tests/test_vertrag.py tests/test_testkonten_quelle.py > "$QA_AUSGABE/unit.log" 2>&1; c=$?
+timeout 300 python3 -m unittest tests/test_abo.py tests/test_konto.py tests/test_vertrag.py tests/test_testkonten_quelle.py tests/test_zeitpunkt.py > "$QA_AUSGABE/unit.log" 2>&1; c=$?
 grep -q "^OK" "$QA_AUSGABE/unit.log" || echo "FEHL Unit-Tests" >> "$QA_AUSGABE/unit.log"; eintragen "Unit-Tests Abo" "$QA_AUSGABE/unit.log" $c; fertig "Unit-Tests Abo" $c
 schritt "Integration Abo"; log abo_integration.log
 timeout 720 python3 tests/qa/abo_integration.py > "$QA_AUSGABE/abo_integration.log" 2>&1; c=$?; eintragen "Integration Abo (Stripe-Test, Mail-Senke)" "$QA_AUSGABE/abo_integration.log" $c; fertig "Integration Abo" $c
