@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "volafly-api"))
+import investtimer_anbieter as anbieter  # noqa: E402  Anbieterangaben aus deploy/anbieter.json (E-35)
 QUELLE = ROOT / "docs" / "rechtstexte"
 SEITEN = {"impressum": "Impressum", "datenschutz": "Datenschutzerklärung"}
 
@@ -20,7 +22,7 @@ def main():
     ziel = Path(sys.argv[sys.argv.index("--entwurf") + 1]) if entwurf else ROOT / "public"
     kopf, fuss = (QUELLE / "_kopf.html").read_text(encoding="utf-8"), (QUELLE / "_fuss.html").read_text(encoding="utf-8")
     for name, titel in SEITEN.items():
-        text = (QUELLE / (name + ".body.html")).read_text(encoding="utf-8")
+        text = anbieter.einsetzen((QUELLE / (name + ".body.html")).read_text(encoding="utf-8"))
         if not entwurf and "<mark>" in text:
             raise SystemExit("%s: noch %d offene Stellen (<mark>), nicht veroeffentlicht" % (name, text.count("<mark>")))
         if not entwurf:
