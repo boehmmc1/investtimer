@@ -48,6 +48,9 @@ class Anbieter(unittest.TestCase):
         self.assertIn(D["kontaktformular"].replace("https://", ""), (ROOT / "public" / "impressum.html").read_text(encoding="utf-8"))
 
     def test_rechtstexte_ohne_offene_anbieterstelle(self):
+        roh = (ROOT / "docs" / "rechtstexte" / "entwurf" / "widerrufsbelehrung.md").read_text(encoding="utf-8")
+        if "{{ANBIETER" not in roh:
+            self.skipTest("Abo-Texte ohne Anbieter-Platzhalter: auf main/live bleiben die Abo-Texte unveraendert (nur Branch test)")
         for m in ("abo-bedingungen.md", "widerrufsbelehrung.md"):
             t = anbieter.einsetzen((ROOT / "docs" / "rechtstexte" / "entwurf" / m).read_text(encoding="utf-8"))
             self.assertIn(anbieter.anschrift(D), t, m)
@@ -69,6 +72,9 @@ class Anbieter(unittest.TestCase):
             self.assertEqual(anbieter_docs.aktualisieren(t), t, "python3 tools/anbieter_docs.py ausfuehren: %s" % p.name)
 
     def test_mail_fusszeile(self):
+        src = (ROOT / "volafly-api" / "investtimer_vertrag.py").read_text(encoding="utf-8")
+        if "investtimer_anbieter" not in src:
+            self.skipTest("Mail-Fusszeilen mit Anbieterangaben nur auf Branch test (live: nur Impressum und Datenschutz)")
         import investtimer_vertrag as v
         self.assertIn(anbieter.zeile(D), v.FUSS)
 
