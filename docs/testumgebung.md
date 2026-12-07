@@ -76,3 +76,18 @@ auf Konto, Stripe und Mails (über die Stripe-Testuhr des Kontos; Vorspulen daue
 - Mails kommen nur an michelboehmer0911+…@gmail.com und info@investtimer.net an (Kopie an info@). Anmelde-Codes kommen von Supabase ohne [TEST].
 - Stripe-Testdaten: Stripe-Dashboard im Testmodus → Kunden (jeder Testkunde hat eine eigene Testuhr).
 - Fehler bitte mit Uhrzeit an Claude melden; Protokolle liegen auf dem Server.
+
+## Anbieterangaben
+
+Stehen so in Impressum, Datenschutz, Abo-Bedingungen, Widerrufsbelehrung, Bestellseite und den Mails (Quelle: `deploy/anbieter.json`).
+Prüfen: Impressum und Datenschutz im Fuß öffnen, Abo-Bedingungen und Widerrufsbelehrung über die Bestellseite, Fußzeile einer Bestellmail.
+
+<!-- anbieter:anfang -->
+| Angabe | Wert |
+|---|---|
+| Anbieter | Michel Böhmer (natürliche Person) |
+| Anschrift | Nussbaumweg 2c, 44799 Bochum, Deutschland |
+| E-Mail | info@investtimer.net |
+| Kontaktformular | https://investtimer.net/#feedback |
+| Telefon | noch keine (Stelle vorgesehen) |
+<!-- anbieter:ende -->

@@ -82,8 +82,13 @@ def mail_senden(alarm, betreff, satz):
     abmelden = "%s/api/alarm-abmelden?a=%d&t=%s%s" % (SEITE, alarm["id"], alarme.abmelde_token(alarm["id"], alarm["uid"]), "&l=en" if sp == "en" else "")
     richtung = tx["ueber"] if alarm["richtung"] == "ueber" else tx["unter"]
     einleitung = tx["einleitung"] % (richtung, alarm["schwelle"])
-    text = ("%s\n\n%s %s\n\n%s\n\n%s: %s\n%s\n\nInvestTimer · investtimer.net"
-            % (satz, einleitung, SEITE, tx["hinweis"], tx["abmelden"], abmelden, tx["verwalten"]))
+    try:  # Anbieterangaben aus anbieter.json (E-35); fehlt die Datei, bleibt die Fusszeile wie bisher
+        import investtimer_anbieter as _anbieter
+        anbieter = _anbieter.zeile()
+    except Exception:
+        anbieter = ""
+    text = ("%s\n\n%s %s\n\n%s\n\n%s: %s\n%s\n\nInvestTimer · investtimer.net%s"
+            % (satz, einleitung, SEITE, tx["hinweis"], tx["abmelden"], abmelden, tx["verwalten"], ("\n" + anbieter) if anbieter else ""))
     e = html.escape
     inhalt = ('<div style="font:15px/1.6 -apple-system,Segoe UI,Arial,sans-serif;color:#1c2f2b;max-width:560px">'
               '<p style="font-size:20px;font-weight:600;margin:0 0 12px">%s</p>'
@@ -91,7 +96,8 @@ def mail_senden(alarm, betreff, satz):
               '<p style="font-size:13px;color:#5b6b66">%s</p>'
               '<p style="font-size:13px;color:#5b6b66;border-top:1px solid #dfe5dc;padding-top:12px">'
               '<a href="%s" style="color:#5b6b66">%s</a> · %s</p>'
-              '</div>') % (e(satz), e(einleitung), SEITE, e(tx["hinweis"]), e(abmelden), e(tx["abmelden"]), e(tx["verwalten"]))
+              '%s</div>') % (e(satz), e(einleitung), SEITE, e(tx["hinweis"]), e(abmelden), e(tx["abmelden"]), e(tx["verwalten"]),
+                             ('<p style="font-size:12px;color:#5b6b66">InvestTimer · %s</p>' % e(anbieter)) if anbieter else "")
     # Warteschlange (Folgeauftrag 03.12.2026, 3b): Alarm-Mails werden eingereiht und am Ende des Laufs gedrosselt abgearbeitet
     # (investtimer_mailversand: Vorrang fuer Anmeldecodes, Bestell- und Abo-Mails, Reserve im Tageskontingent).
     # Rueckgabe True = eingereiht und Kontingent frei, "push" = Kontingent fast erreicht (Mail wartet bis 24 h, Alarm zusaetzlich per Push).

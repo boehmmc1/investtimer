@@ -22,8 +22,11 @@ neu = s[:start] + block + s[ende:]
 compile(neu, str(ziel), "exec")
 shutil.copy2(ziel, ziel.with_name(ziel.name + ".bak-" + time.strftime("%Y%m%d-%H%M%S")))
 ziel.write_text(neu, encoding="utf-8")
-for m in ("marktstress.py", "investtimer_mailversand.py", "investtimer_abo.py", "investtimer_konto.py", "investtimer_alarme.py", "investtimer_vertrag.py", "investtimer_ki_limit.py", "investtimer_ki_preise.json"):
+for m in ("investtimer_anbieter.py", "marktstress.py", "investtimer_mailversand.py", "investtimer_abo.py", "investtimer_konto.py", "investtimer_alarme.py", "investtimer_vertrag.py", "investtimer_ki_limit.py", "investtimer_ki_preise.json"):
     shutil.copy2(ROOT / "volafly-api" / m, API / m)
+shutil.copy2(ROOT / "deploy" / "anbieter.json", API / "anbieter.json")  # Anbieterangaben, eine Quelle (E-35)
+sys.path.insert(0, str(ROOT / "volafly-api"))
+import investtimer_anbieter as _anbieter  # noqa: E402
 for m in ("abo-bedingungen.md", "widerrufsbelehrung.md"):  # Text der Bestellmail (Entwuerfe, nur Testumgebung verschickt Bestellungen)
-    shutil.copy2(ROOT / "docs" / "rechtstexte" / "entwurf" / m, API / m)
+    (API / m).write_text(_anbieter.einsetzen((ROOT / "docs" / "rechtstexte" / "entwurf" / m).read_text(encoding="utf-8")), encoding="utf-8")
 print("eingebaut:", len(block), "Zeichen")

@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "volafly-api"))
+import investtimer_anbieter as _anbieter  # noqa: E402  Anbieterangaben (E-35)
 import investtimer_abo as abo  # noqa: E402
 
 GEHEIM = os.environ.get("IT_GEHEIM_DIR", "/root/.investtimer")
@@ -98,12 +99,12 @@ h1{font-size:20px}.entwurf{color:#a24524;font-weight:700;border:2px solid #a2452
 table{border-collapse:collapse;width:100%%;margin-top:12px}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}</style>
 <p class="entwurf">ENTWURF – keine gültige Gutschrift, vor Versand prüfen</p>
 <h1>Gutschrift Partnerprovision %s</h1>
-<p>Aussteller: [PRÜFEN: Anbieter laut Impressum, Steuernummer/USt-IdNr.]<br>Empfänger: %s (%s), Partner-Code %s<br>
+<p>Aussteller: %s, %s [PRÜFEN: Steuernummer/USt-IdNr.]<br>Empfänger: %s (%s), Partner-Code %s<br>
 Gutschrift-Nr.: [vergeben bei Versand] · Datum: %s · Leistungszeitraum: %s</p>
 <table><tr><th>Datum</th><th>Beleg (Pseudonym)</th><th>Art</th><th>Nettoumsatz</th><th>Provision 30 %%</th></tr>%s</table>
 <p>Provision im Monat: %s · Übertrag aus Vormonat: %s · <b>Auszahlung: %s</b> · Übertrag in den Folgemonat: %s</p>
 <p>Abrechnung per Gutschrift nach § 14 Abs. 2 Satz 2 UStG. [PRÜFEN: Umsatzsteuer des Partners (Kleinunternehmer/Regelbesteuerung), Pflichtangaben § 14 Abs. 4 UStG]</p>
-</html>""" % (e(monat), e(partner["name"]), e(partner.get("mail") or "—"), e(partner["code"]), datetime.now(timezone.utc).strftime("%d.%m.%Y"),
+</html>""" % (e(monat), e(_anbieter.daten()["name"]), e(_anbieter.anschrift()), e(partner["name"]), e(partner.get("mail") or "—"), e(partner["code"]), datetime.now(timezone.utc).strftime("%d.%m.%Y"),
               e(monat), reihen or "<tr><td colspan=5>keine Posten</td></tr>", e(abo.euro(zeile["provision"])), e(abo.euro(zeile["uebertrag_vorher"])),
               e(abo.euro(zeile["auszahlung"])), e(abo.euro(zeile["uebertrag"])))
 

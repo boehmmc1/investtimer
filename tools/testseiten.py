@@ -8,6 +8,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, str(ROOT / "volafly-api"))
+import investtimer_anbieter as anbieter  # noqa: E402  Anbieterangaben aus deploy/anbieter.json (E-35)
 QUELLE = ROOT / "docs" / "rechtstexte" / "entwurf"
 
 KOPF = """<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -102,10 +105,23 @@ def testkonten_tabelle():
 TABELLE = re.compile(r"(<!-- testkonten:anfang -->\n).*?(\n<!-- testkonten:ende -->)", re.S)
 
 
+ANBIETER = re.compile(r"(<!-- anbieter:anfang -->\n).*?(\n<!-- anbieter:ende -->)", re.S)
+
+
+def anbieter_md():
+    d = anbieter.daten()
+    return "\n".join(["| Angabe | Wert |", "|---|---|", "| Anbieter | %s (%s) |" % (d["name"], d["rolle"]), "| Anschrift | %s |" % anbieter.anschrift(d),
+                      "| E-Mail | %s |" % d["email"], "| Kontaktformular | %s |" % d["kontaktformular"],
+                      "| Telefon | %s |" % (d["telefon"] or "noch keine (Stelle vorgesehen)")])
+
+
 def anleitung_md(md):
-    """Ersetzt die Tabelle zwischen den Markierungen; fehlen die Markierungen, bricht der Bau ab (sonst liefe die Anleitung auseinander)."""
+    """Ersetzt die Tabellen zwischen den Markierungen; fehlen die Markierungen, bricht der Bau ab (sonst liefe die Anleitung auseinander)."""
     if not TABELLE.search(md):
         raise SystemExit("docs/testumgebung.md: Markierungen testkonten:anfang/ende fehlen")
+    if not ANBIETER.search(md):
+        raise SystemExit("docs/testumgebung.md: Markierungen anbieter:anfang/ende fehlen")
+    md = ANBIETER.sub(lambda m: m.group(1) + anbieter_md() + m.group(2), md)
     return TABELLE.sub(lambda m: m.group(1) + testkonten_tabelle() + m.group(2), md)
 
 
@@ -115,11 +131,11 @@ def bauen(ziel):
     for datei, quelle, titel in (("abo-bedingungen.html", "abo-bedingungen.md", "Abo-Bedingungen (Entwurf)"),
                                  ("widerrufsbelehrung.html", "widerrufsbelehrung.md", "Widerrufsbelehrung (Entwurf)"),
                                  ("datenschutz-entwurf.html", "datenschutz-abo.md", "Datenschutz-Ergänzungen (Entwurf)")):
-        (ziel / datei).write_text(seite(titel, band, (QUELLE / quelle).read_text(encoding="utf-8")), encoding="utf-8")
+        (ziel / datei).write_text(seite(titel, band, anbieter.einsetzen((QUELLE / quelle).read_text(encoding="utf-8"))), encoding="utf-8")
     anleitung = ROOT / "docs" / "testumgebung.md"
     if anleitung.exists():
         (ziel / "test-anleitung.html").write_text(seite("Testanleitung", "TESTUMGEBUNG – Anleitung zum Durchklicken",
-                                                        re.sub(r"<!-- testkonten:(anfang|ende) -->\n?", "", anleitung_md(anleitung.read_text(encoding="utf-8")))), encoding="utf-8")
+                                                        re.sub(r"<!-- (testkonten|anbieter):(anfang|ende) -->\n?", "", anleitung_md(anleitung.read_text(encoding="utf-8")))), encoding="utf-8")
 
 
 if __name__ == "__main__":

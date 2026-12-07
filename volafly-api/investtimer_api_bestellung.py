@@ -290,7 +290,12 @@ def _it_rechtstext(name):
     for ordner in (os.path.dirname(os.path.abspath(__file__)), "/var/www/investtimer-test/docs/rechtstexte/entwurf"):
         try:
             with open(os.path.join(ordner, name)) as f:
-                return f.read()
+                text = f.read()
+            try:
+                import investtimer_anbieter as _anb
+                return _anb.einsetzen(text)   # Anbieterangaben aus anbieter.json (E-35)
+            except Exception:
+                return text
         except OSError:
             continue
     return ""

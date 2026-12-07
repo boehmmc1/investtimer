@@ -16,7 +16,7 @@ Du hast das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag
 Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsschlusses. Der Vertrag kommt zustande, wenn du auf der Bestellseite
 „Zahlungspflichtig bestellen“ klickst; an diesem Tag beginnt auch die kostenlose Testphase.
 
-Um dein Widerrufsrecht auszuüben, musst du uns ([PRÜFEN: Name, Anschrift, E-Mail laut Impressum]) mittels einer eindeutigen
+Um dein Widerrufsrecht auszuüben, musst du uns ({{ANBIETER_NAME}}, {{ANBIETER_ANSCHRIFT}}, E-Mail {{ANBIETER_EMAIL}}) mittels einer eindeutigen
 Erklärung (z. B. per E-Mail an info@investtimer.net) über deinen Entschluss, diesen Vertrag zu widerrufen, informieren.
 Am einfachsten nutzt du dafür den Knopf „Vertrag widerrufen“ unter investtimer.net/vertrag-widerrufen.html; du musst dafür nicht
 angemeldet sein. Du kannst auch das Muster-Widerrufsformular unten verwenden, das jedoch nicht vorgeschrieben ist.
@@ -41,7 +41,7 @@ Vorschlag: auf Wertersatz verzichten und bei Widerruf voll erstatten – technis
 
 ## Muster-Widerrufsformular
 (Wenn du den Vertrag widerrufen willst, dann fülle bitte dieses Formular aus und sende es zurück.)
-- An [PRÜFEN: Name, Anschrift], E-Mail info@investtimer.net:
+- An {{ANBIETER_NAME}}, {{ANBIETER_ANSCHRIFT}}, E-Mail {{ANBIETER_EMAIL}}:
 - Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über die Erbringung der folgenden Dienstleistung: InvestTimer Premium
 - Bestellt am (*)
 - Name des/der Verbraucher(s)

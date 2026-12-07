@@ -13,6 +13,9 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+import sys as _sys  # noqa: E402
+_sys.path.insert(0, str(ROOT / "volafly-api"))
+import investtimer_anbieter as anbieter  # noqa: E402
 
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: https://*.stripe.com; font-src 'self'; frame-src https://js.stripe.com https://hooks.stripe.com; "
@@ -118,6 +121,7 @@ __BAND__
    <p class="hinweis" id="h-partner" role="status"></p></div>
   <div><label data-t="zahlung"></label><div id="zahlfeld"></div></div>
   <p class="links"><a href="/abo-bedingungen.html" target="_blank" rel="noopener" data-t="agb"></a><a href="/widerrufsbelehrung.html" target="_blank" rel="noopener" data-t="widerruf"></a><a href="/datenschutz.html" target="_blank" rel="noopener" data-t="datenschutz"></a><span id="ust"></span></p>
+  <p class="links anbieter" id="anbieter">__ANBIETER__</p>
   <p class="hinweis fehler" id="f-bestellen" role="alert"></p>
   <div class="unten"><button class="knopf" type="button" id="bestellen" data-t="bestellen" disabled></button></div>
  </section>
@@ -216,8 +220,10 @@ function fertigZeigen(d){fertig=true;$('#f-abo').textContent=t(d.tarif||tarif)+'
 
 
 def bauen(ziel, anmeldung, testumgebung=False):
+    _anb = anbieter.daten()   # Anbieterangaben aus deploy/anbieter.json (E-35)
     band = ('<div class="test-band" role="note">TESTUMGEBUNG – keine echten Zahlungen</div>' if testumgebung else "")
     html = (HTML.replace("__CSP__", CSP).replace("__BAND__", band)
+            .replace("__ANBIETER__", __import__("html").escape("Anbieter: %s, %s · %s" % (_anb["name"], anbieter.anschrift(_anb), _anb["email"])))
             .replace("__TEXTE__", json.dumps(TEXTE, ensure_ascii=False))
             .replace("__AUTH__", json.dumps({"url": anmeldung["url"], "key": anmeldung["anonKey"]})))
     import build_v12

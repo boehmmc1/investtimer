@@ -1,0 +1,14 @@
+{
+  "_hinweis": "EINZIGE Quelle der Anbieterangaben (Entscheidung Michel 07.12.2026, E-35). Eingesetzt in Impressum, Datenschutz (Verantwortlicher), Abo-Bedingungen, Widerrufsbelehrung und Muster-Widerrufsformular, Bestellseite, Mail-Fusszeilen, Testanleitung, docs/app-store.md und die App-Seiten. Pruefung: tests/test_anbieter.py und QA Block 4. Telefon leer = Zeile entfaellt.",
+  "name": "Michel Böhmer",
+  "rolle": "natürliche Person",
+  "strasse": "Nussbaumweg 2c",
+  "plz": "44799",
+  "ort": "Bochum",
+  "land": "Deutschland",
+  "land_en": "Germany",
+  "email": "info@investtimer.net",
+  "kontaktformular": "https://investtimer.net/#feedback",
+  "telefon": "",
+  "alte_anschriften": ["Gersteinring", "44803"]
+}

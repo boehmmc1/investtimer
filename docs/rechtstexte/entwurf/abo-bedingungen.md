@@ -4,7 +4,7 @@ Stand 02.12.2026 (Entwurf von Claude nach Michels Vorgaben, keine Rechtsberatung
 Offene Stellen: **[PRÜFEN: …]**. Auf test.investtimer.net als „Entwurf“ sichtbar, nicht auf investtimer.net.
 
 ## 1. Anbieter und Geltungsbereich
-1.1 Anbieter ist [PRÜFEN: Name/Firma und Anschrift laut Impressum; Verkäufer-Rolle nach ORG-001/TAX-002].
+1.1 Anbieter ist {{ANBIETER_NAME}} (natürliche Person), {{ANBIETER_ANSCHRIFT}}, E-Mail {{ANBIETER_EMAIL}}, Kontaktformular auf investtimer.net.
 1.2 Diese Bedingungen gelten für das Abonnement „InvestTimer Premium“, das du auf investtimer.net abschließt.
 Für Käufe in der iOS-App ist Apple Verkäufer; dort gelten für Zahlung, Verlängerung, Kündigung und Erstattung die Bedingungen von Apple.
 

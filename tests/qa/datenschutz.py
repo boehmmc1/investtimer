@@ -78,6 +78,23 @@ def sprache_pruefen(quelle, text, schwere="hoch"):
     return funde
 
 
+def anbieter_pruefen():
+    """B (Entscheidung Michel 07.12.2026, E-35): ausgelieferte Seiten tragen genau die Anbieterangaben aus deploy/anbieter.json,
+    nirgends eine alte Anschrift. Auf live: Impressum und Datenschutz; auf test zusaetzlich Abo-Texte, Bestellseite, Testanleitung."""
+    d = json.loads((ROOT / "deploy" / "anbieter.json").read_text(encoding="utf-8"))
+    soll = [d["name"], d["strasse"], "%s %s" % (d["plz"], d["ort"]), d["email"]]
+    seiten = ["/impressum.html", "/datenschutz.html"]
+    if "test." in SEITE:
+        seiten += ["/abo-bedingungen.html", "/widerrufsbelehrung.html", "/bestellen.html", "/test-anleitung.html"]
+    for pfad in seiten:
+        c, h, _ = http("GET", pfad)
+        t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(h)))
+        fehlt = [w for w in soll if w not in t]
+        alt = [a for a in d["alte_anschriften"] if a in t]
+        melde(B, "Anbieterangaben wie deploy/anbieter.json: %s" % pfad, c == 200 and not fehlt and not alt, "hoch", pfad,
+              {"status": c, "fehlt": fehlt, "alte Anschrift": alt})
+
+
 def quellen_pruefen(quelle, text):
     funde = sorted({t.group(0) for m_ in QUELLEN for t in re.finditer(m_, text)})
     melde(B, "keine Datenquellen/Indexnamen: %s" % quelle, not funde, "hoch", quelle, funde)
@@ -187,6 +204,7 @@ def main():
         if pfad == "/impressum.html":
             melde(B, "Impressum mit Strasse, PLZ/Ort und E-Mail", bool(re.search(r"(stra(ß|ss)e|str\.|weg|platz|allee|gasse|ring)\s*\d+", t, re.I)) and bool(re.search(r"\b\d{5}\s+[A-ZÄÖÜ]", t))
                   and "@investtimer.net" in t, "hoch", "/impressum.html", re.sub(r"\s+", " ", t)[:160])
+    anbieter_pruefen()
     # Vorlagen: nur Texte, die Nutzer sehen (Zeichenketten ohne CSS/HTML/Code), vorbereitete KI-Antworten nur in den Antwortfeldern
     vorlagen_alle = ""
     for f in ("volafly-api/investtimer_alarme.py", "volafly-api/investtimer_api_alarm_mail.py", "server/push_senden.py", "tools/teilen.js",

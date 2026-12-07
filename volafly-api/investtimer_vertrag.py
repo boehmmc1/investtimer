@@ -178,7 +178,12 @@ def senden(resend_key, an, betreff, text, kopie=True):
     return r.status_code < 300
 
 
-FUSS = ("\n\nInvestTimer · investtimer.net\nFragen? Antworte einfach auf diese E-Mail.\n"
+try:
+    import investtimer_anbieter as _anbieter
+    _ANBIETER_ZEILE = "\n" + _anbieter.zeile()   # Anbieterangaben aus anbieter.json (E-35)
+except Exception:
+    _ANBIETER_ZEILE = ""
+FUSS = ("\n\nInvestTimer · investtimer.net" + _ANBIETER_ZEILE + "\nFragen? Antworte einfach auf diese E-Mail.\n"
         "Abos, die du in der iOS-App über Apple abgeschlossen hast, verwaltest und kündigst du in den Einstellungen deiner Apple-ID "
         "(Einstellungen → dein Name → Abonnements).")
 
