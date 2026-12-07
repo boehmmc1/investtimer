@@ -58,3 +58,19 @@ Ein Push nach `main`, der `app/`, `public/index.html`, `tools/konto.js` oder `to
 - **APNs-Schlüssel:** `/root/.investtimer/apns.json` (0600) mit `{"p8": "/root/.investtimer/apns-KEYID.p8", "key_id": "...", "team_id": "...", "bundle": "net.investtimer.app", "sandbox": false}`.
   - Für TestFlight und App-Store-Builds gilt `sandbox: false`, für Xcode-Debug-Builds `true`.
 - **Versand:** `server/push_senden.py` schickt Web-Push und APNs gemeinsam. Geräte mit dem Token `apns:<hex>` gehen über HTTP/2 an Apple (httpx in `/opt/investtimer-push`).
+
+## Stand 07.12.2026 (Branch `app`, Auftrag D)
+
+- **Eine Codebasis:** Branch `app` = main (live-Verhalten: angemeldet alles live) + App-Teile. Web-Änderungen kommen per Merge von main.
+- **Widget (WidgetKit, klein und mittel):** `ios/App/InvestTimerWidget/`. Die App schreibt nach jeder Aktualisierung Wert, Stand, Sprache und
+  (nur angemeldet) das kurzlebige Zugangs-Token in die App Group `group.net.investtimer.app` (`AppViewController.swift`, Plugin
+  `WidgetBruecke`); das Widget lädt mit gültigem Token alle 30 Min. selbst `/api/aktuell`, sonst zeigt es den letzten Stand der App.
+  Tippen öffnet die App (`investtimer://neu-laden`), die beim Öffnen sofort neu lädt (`appStateChange`).
+  Xcode-Projekt: `ruby ios/widget_einbauen.rb` (xcodeproj-Gem, mehrfach ausführbar, Ergebnis ist eingecheckt).
+- **Kauf-Strecke:** fertig (RevenueCat, Monats-/Jahresabo, Abgleich mit Stripe im Konto auf Branch test), aber per Build-Konstante aus:
+  `IT_APP_KAUF=1 node bauen.mjs` schaltet sie ein (steht fest im App-Paket, kein Fernschalter, Regel 2.3.1). Nur per App-Update mit Review.
+- **TestFlight:** `.github/workflows/ios-testflight.yml` + `ios/App/fastlane/Fastfile`, startet mit Tag `app-v<Version>`; aktiv erst mit
+  Repository-Variable `APPLE_SECRETS_DA=true` und den Secrets (siehe `/root/app-anleitung-michel.md`).
+- **Screenshots:** `tools/app_screenshots.py` (6,9" und 6,5"), Texte und Datenschutz-Entwurf: `docs/app-store.md`.
+- **Ungetestet ohne Mac:** Swift-Code (Widget, Plugin) ist nicht kompiliert worden; erster Kompilierlauf ist der erste TestFlight-Lauf
+  (oder `iOS-App`-Workflow von Hand auf Branch `app`).

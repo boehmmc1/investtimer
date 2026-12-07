@@ -1,0 +1,53 @@
+# Signierter iOS-Build und Upload zu TestFlight (Auftrag D, 07.12.2026).
+# DEAKTIVIERT, bis die Apple-Secrets hinterlegt sind: laeuft nur, wenn die Repository-Variable APPLE_SECRETS_DA = true ist.
+# Start: Tag app-v<Version> pushen (z. B. app-v1.0.0) oder von Hand (workflow_dispatch).
+# Secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, CERT_P12_BASE64, CERT_PASSWORD, APPLE_TEAM_ID, REVENUECAT_APPLE (erst mit Kauf).
+# Kauf-Strecke: nur mit Repository-Variable APP_KAUF = 1 beim Bauen eingeschaltet (Konstante im App-Paket, kein Fernschalter).
+# Kosten: macOS-Runner ca. 0,062 $/Min., ein Lauf ca. 20-25 Min. (ca. 1,25-1,55 $), im Free-Plan 12 $/Monat inklusive.
+name: iOS TestFlight
+on:
+  push:
+    tags: ["app-v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testflight:
+    if: ${{ vars.APPLE_SECRETS_DA == 'true' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Web-Inhalt bauen (Kauf nur mit APP_KAUF=1)
+        env:
+          IT_APP_KAUF: ${{ vars.APP_KAUF == '1' && '1' || '0' }}
+        run: node bauen.mjs
+      - run: npx cap sync ios
+      - name: Schluessel ablegen (nur auf dem Runner)
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          CERT_P12_BASE64: ${{ secrets.CERT_P12_BASE64 }}
+        run: |
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > ios/App/asc_key.p8
+          echo "$CERT_P12_BASE64" | base64 --decode > ios/App/zertifikat.p12
+      - name: fastlane
+        working-directory: app/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          gem install fastlane xcodeproj --no-document
+          fastlane testflight_hochladen
+      - name: Schluessel entfernen
+        if: always()
+        run: rm -f ios/App/asc_key.p8 ios/App/zertifikat.p12

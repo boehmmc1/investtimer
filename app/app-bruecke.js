@@ -74,6 +74,34 @@
   // Apple-Abos verwalten: Systemseite der Apple-ID oeffnen
   async function verwaltenApple() { try { await (await rc()).showManageSubscriptions(); } catch { location.href = "https://apps.apple.com/account/subscriptions"; } }
 
-  window.InvestTimerApp = { push: P() ? push : null, kaufen, wiederherstellen, abmelden, verwaltenApple,
-    kaufBereit: !!((plattform === "android" ? cfg.revenuecatGoogle : cfg.revenuecatApple) && RC()), plattform };
+  // --- Homescreen-Widget: zuletzt angezeigter Wert in die App Group (WidgetBruecke, App-eigenes Plugin) ---
+  const W = () => plugin("WidgetBruecke");
+  function widgetSpeichern() {
+    const it = window.InvestTimer;
+    if (!W() || !it) return;
+    const live = it.member && !it.premiumSperre ? (it.live || it.gespeichert) : null;
+    const d = live || it.pub;
+    if (!d || typeof d.rounded !== "number") return;
+    W().speichern({ wert: d.rounded, stand: live ? (d.berechnetUm || d.asOf || "") : (d.asOf || ""), live: !!live,
+      sprache: document.documentElement.lang === "en" ? "en" : "de", api: basis,
+      token: live && it.session ? it.session.access_token : "" }).catch(() => {});
+  }
+  document.addEventListener("investtimer:update", widgetSpeichern);
+  // Nach dem Oeffnen (auch aus dem Widget) sofort neu laden
+  const A = plugin("App");
+  const neuLaden = () => window.InvestTimer && window.InvestTimer.loadLive && window.InvestTimer.loadLive(true);
+  if (A) {
+    A.addListener("appStateChange", s => { if (s && s.isActive) neuLaden(); });
+    A.addListener("appUrlOpen", () => neuLaden());
+  }
+
+  // Kauf-Strecke: fertig gebaut, aber nur aktiv, wenn die App mit IT_APP_KAUF=1 gebaut wurde (Konstante im App-Paket,
+  // KEIN Fernschalter, App-Review-Regel 2.3.1). Einschalten nur per App-Update mit Review.
+  const kaufAn = cfg.kauf === true;
+  const kaufenGeprueft = t => { if (!kaufAn) return Promise.reject("zahlung_inaktiv"); return kaufen(t); };
+  const wiederherstellenGeprueft = () => kaufAn ? wiederherstellen() : Promise.reject("zahlung_inaktiv");
+  async function abmeldenMitWidget() { await abmelden(); if (W()) { try { await W().leeren(); } catch {} } }
+  window.InvestTimerApp = { push: P() ? push : null, kaufen: kaufenGeprueft, wiederherstellen: wiederherstellenGeprueft,
+    abmelden: abmeldenMitWidget, verwaltenApple,
+    kaufBereit: kaufAn && !!((plattform === "android" ? cfg.revenuecatGoogle : cfg.revenuecatApple) && RC()), plattform };
 })();
