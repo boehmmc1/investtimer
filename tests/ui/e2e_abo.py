@@ -90,6 +90,22 @@ async def seite(b, w, h):
     return ctx, pg, fehler
 
 
+async def teilen_ohne_404(pg, tag, fehler):
+    """A2 (QA 06./07.12.2026): angemeldet mit Premium Teilen oeffnen; das Bild des aktuellen Stands laedt, keine einzige 404 auf /teilen/
+    (vorher HEAD-Probe auf eine Datei, die der Vorab-Timer erst bis zu 5 Min. nach der Berechnung anlegt)."""
+    await pg.goto(TEST + "/", wait_until="networkidle")
+    await pg.wait_for_selector(".teilen-start .teilen-knopf", timeout=30000)
+    await pg.evaluate("()=>{window.__geteilt=null;if(navigator.share)navigator.share=d=>{window.__geteilt=d;return Promise.resolve()}}")
+    await pg.click(".teilen-start .teilen-knopf")
+    await pg.wait_for_function("()=>window.__geteilt||(document.querySelector('.teilen-dialog[open] .teilen-bild')?.naturalWidth>0)", timeout=30000)
+    r = await pg.evaluate("()=>({nativ:!!window.__geteilt,bild:document.querySelector('.teilen-dialog[open] .teilen-bild')?.getAttribute('src')||''})")
+    pruefe(r["nativ"] or "/teilen/" in r["bild"], f"{tag}: Teilen mit Premium: Bild des aktuellen Stands geladen", r)
+    t404 = [f for f in fehler if "/teilen/" in f]
+    pruefe(not t404, f"{tag}: Teilen-Bilder ohne 404", t404[:3])
+    if not r["nativ"]:
+        await pg.keyboard.press("Escape")
+
+
 BILDER = Path(os.environ.get("IT_ABBRUCH_BILDER", "/var/lib/investtimer/abbruch/bilder"))
 
 
@@ -211,7 +227,7 @@ async def lauf_groesse(p, w, h, name, voll):
             c2, d2 = ai.api(k, "alarme", {"richtung": "unter", "schwelle": 20, "kanal": "push"})
             pruefe(c1 in (200, 201) and c2 == 403 and "kostenlos_grenze" in json.dumps(d2), f"{tag}: kostenlos: erster Alarm ok, zweiter abgelehnt (kostenlos_grenze)", (c1, c2, d2))
         if voll and PK:
-            await vollstaendig(pg, tag, k)
+            await vollstaendig(pg, tag, k, fehler)
         elif voll:
             blockiert(f"{tag}: bestellen mit 4242, Bestaetigungsseite und -mail, Testphase/Abbuchung, Kuendigung, Widerruf (Browser)")
         pruefe(not fehler, f"{tag}: keine Konsolenfehler", fehler[:3])
@@ -228,7 +244,7 @@ async def lauf_groesse(p, w, h, name, voll):
         testlauf.chrome_aufraeumen() if hasattr(testlauf, "chrome_aufraeumen") else None
 
 
-async def vollstaendig(pg, tag, k):
+async def vollstaendig(pg, tag, k, fehler=()):
     t_best = time.time()
     await pg.click("[data-konto=premium]") if await pg.locator("[data-konto=premium]").count() else None
     await pg.click("#abo-start")
@@ -243,6 +259,7 @@ async def vollstaendig(pg, tag, k):
     pruefe(ok, f"{tag}: Bestaetigungsmail zugestellt", ev)
     c, d = ai.api(k, "alarme", {"richtung": "unter", "schwelle": 20, "kanal": "push"})
     pruefe(c in (200, 201), f"{tag}: nach dem Upgrade ist der zweite Alarm erlaubt", (c, d))
+    await teilen_ohne_404(pg, tag, fehler)
     t_e = time.time()
     c, d = ai.werkzeug(k, "erinnerung")
     ok, ev = ai.zugestellt(k["email"], "Testphase endet", t_e)

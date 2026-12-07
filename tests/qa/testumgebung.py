@@ -37,6 +37,32 @@ def bearer_auf_test():
     melde(B, "Testumgebung: alter Token nach der Kontoloeschung abgewiesen (401)", c == 401, "hoch", "GET /api/konto mit Token des geloeschten Kontos", c)
 
 
+def teilen_bilder():
+    """A2 (QA 06./07.12.2026): Teilen-Bild ohne 404. Der Stand meldet die schon vorhandenen Bilder (bilder); jedes davon liefert nginx
+    mit 200, ein fehlendes rendert /api/teilen/bild und leitet auf eine vorhandene Datei. Die Seite fragt keine Datei per HEAD-Probe an."""
+    k = testkonto()
+    c, m, _ = http("GET", TEST + "/api/teilen/stand", kopf=bearer(k["token"]))
+    ok = c == 200 and isinstance(m, dict) and m.get("aktuell") and isinstance(m.get("bilder"), list) and m.get("stamp")
+    melde(B, "Teilen: Stand meldet vorhandene Bilder (bilder, stamp)", bool(ok), "hoch", "GET /api/teilen/stand", (c, str(m)[:160]))
+    if not ok:
+        return
+    fehl = []
+    for n in [b for b in m["bilder"] if b.startswith("wert-")][:4]:
+        c, _, _ = http("HEAD", "%s/teilen/live/%s/%s.png" % (TEST, m["stamp"], n))
+        if c != 200:
+            fehl.append((n, c))
+    melde(B, "Teilen: jedes gemeldete Bild liefert 200", not fehl, "hoch", "/teilen/live/%s/" % m["stamp"], fehl or "%d gemeldet" % len(m["bilder"]))
+    c, _, kopf = http("GET", TEST + "/api/teilen/bild?aktuell=1&art=wert&format=quer&l=de", kopf=bearer(k["token"]), folgen=False)
+    ziel = (kopf or {}).get("Location") or (kopf or {}).get("location") or ""
+    c2 = http("HEAD", TEST + ziel)[0] if ziel.startswith("/teilen/live/") else None
+    melde(B, "Teilen: API leitet auf eine vorhandene Datei (kein 404)", c in (302, 303) and c2 == 200, "hoch", "GET /api/teilen/bild?aktuell=1",
+          (c, ziel, c2))
+    seite = http("GET", TEST + "/")[1]
+    seite = seite if isinstance(seite, str) else str(seite)
+    melde(B, "Teilen: Seite fragt Bilder nur laut Stand an (keine HEAD-Probe)", "m.bilder" in seite and "{method:'HEAD'}" not in seite, "mittel",
+          TEST + "/", "")
+
+
 def nginx_konfiguration():
     if not NGINX.exists():
         melde(B, "Testumgebung: nginx-Konfiguration vorhanden", False, "mittel", str(NGINX), "fehlt")
@@ -51,7 +77,7 @@ def nginx_konfiguration():
 
 
 def main():
-    for f in (bearer_auf_test, nginx_konfiguration):
+    for f in (bearer_auf_test, teilen_bilder, nginx_konfiguration):
         try:
             f()
         except Exception as e:

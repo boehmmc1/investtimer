@@ -117,6 +117,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             m = json.loads((basis / 'aktuell' / 'manifest.json').read_text())
             d = aktuell()
             m.update(aktuell=True, stamp='2026-11-20T1534', wert=d['rounded'], zeit='2026-11-20T14:34:00Z', asOf=d['asOf'])
+            if ZUSTAND.get('teilen_bilder') is not None:   # wie die API seit A2 07.12.: schon vorhandene Bilder des Stands
+                m['bilder'] = list(ZUSTAND['teilen_bilder'])
             return self._json(m)
         if pfad == '/api/teilen/bild':
             # Live-Bild: Weiterleitung auf eine vorhandene Datei (nachgespielt), Aufrufe werden fuer den Test gezaehlt
@@ -126,6 +128,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(302)
             self.send_header('Location', '/teilen/aktuell/%s-%s-%s.png' % (name, q.get('format', 'quer'), q.get('l', 'de')))
             self.end_headers(); return
+        if pfad.startswith('/teilen/live/2026-11-20T1534/') and ZUSTAND.get('teilen_bilder') is not None:
+            # Live-Stand des Tests: nur Bilder, die als vorhanden gelten, sonst 404 (wie nginx vor dem Vorab-Timer)
+            name = pfad.rsplit('/', 1)[1][:-4]
+            if name not in ZUSTAND['teilen_bilder']:
+                self.send_response(404); self.end_headers(); return
+            pfad = '/teilen/aktuell/' + name + '.png'
         if pfad.startswith('/teilen/'):
             # Teilen-Bilder und Manifest aus dem gerenderten Stand (server/teilen_bilder.py)
             basis = Path(os.environ.get('IT_TEILEN_DIR', '/var/lib/investtimer/teilen')).resolve()

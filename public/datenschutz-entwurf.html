@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Datenschutz-Ergänzungen (Entwurf) · InvestTimer</title><link rel="icon" href="/icon-192.png">
+<style>
+:root{--text:#1c2f2b;--sub:#4f5f5a;--line:#d9ded8;--accent:#2e6d5c}
+body{margin:0;background:#f8f8f3;color:var(--text);font:16px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}h1{font-size:26px;line-height:1.25}h2{font-size:20px;margin-top:28px}h3{font-size:17px}
+a{color:var(--accent)}table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+code{background:#eef1ec;padding:1px 5px;border-radius:5px;font-size:.92em}li{margin:3px 0}
+.band{position:sticky;top:0;z-index:5;background:#a24524;color:#fff;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:7px 12px}
+.pruefen{background:#fff3c4;padding:0 3px;border-radius:3px}.zurueck{display:inline-block;margin:12px 0}
+input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;margin-right:6px;accent-color:var(--accent)}
+</style></head><body><div class="band" role="note">ENTWURF – nur Testumgebung, nicht veröffentlicht, vor Verwendung anwaltlich prüfen</div><main><a class="zurueck" href="/">← InvestTimer</a>
+<h1>Datenschutz – Ergänzungen für Abos und Fehlerprotokolle – ENTWURF</h1>
+<p>Stand 02.12.2026 (keine Rechtsberatung). [PRÜFEN: Rollen (Auftragsverarbeiter oder eigene Verantwortliche), Verträge und<br>Übermittlungsgrundlagen je Anbieter im Volltext der aktuellen Bedingungen prüfen. Erst veröffentlichen, wenn die Abos starten.]</p>
+<h2>Zahlungsabwicklung (Stripe)</h2>
+<p>Wenn du Premium auf der Website bestellst, wickelt Stripe die Zahlung ab (Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower,<br>Dublin 2, Irland). Das Zahlfeld auf unserer Bestellseite wird direkt von Stripe geladen; deine Zahlungsdaten (z. B. Kartennummer,<br>Ablaufdatum, Prüfnummer) gibst du dort ein und sie gehen direkt an Stripe, nicht an unseren Server.<br>Wir erhalten von Stripe: eine Kunden- und Abo-Kennung, Tarif, Abo-Status, Zahlungsstatus, Rechnungsbeträge, die Art des<br>Zahlungsmittels mit den letzten vier Ziffern und einen technischen Prüfwert des Zahlungsmittels („Fingerprint“), mit dem wir<br>erkennen, ob dieselbe Karte schon eine Testphase genutzt hat. Wir übermitteln an Stripe: deine E-Mail-Adresse, deine Nutzer-ID<br>und – falls du einen eingibst – den Partner-Code.<br>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertrag), für die Prüfung der einmaligen Testphase Art. 6 Abs. 1 lit. f DSGVO<br>(berechtigtes Interesse, Missbrauch verhindern). Beim Laden des Zahlfelds verarbeitet Stripe außerdem technische Daten deines<br>Geräts zur Betrugsprävention in eigener Verantwortung (stripe.com/de/privacy). [PRÜFEN: Übermittlung in die USA (DPF/SCC),<br>Stripe.js-Betrugssignale und Einwilligung nach § 25 TDDDG]<br>Aufbewahrung: Rechnungs- und Buchungsdaten nach den gesetzlichen Fristen (§ 147 AO, § 257 HGB: bis zu 10 Jahre).</p>
+<h2>Partner-Code</h2>
+<p>Gibst du einen Partner-Code ein, speichern wir ihn bei deinem Abo (bei Stripe und in unserer Datenbank), um die Provision des Partners<br>zu berechnen. Partner erhalten nur zusammengefasste Zahlen je Code, keine Angaben zu einzelnen Kunden. Wir setzen dafür keine Cookies<br>und verfolgen dich nicht über andere Seiten. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO.</p>
+<h2>E-Mails zum Abo</h2>
+<p>Zum Abo schicken wir dir E-Mails mit Vertragsbezug: Bestellbestätigung mit Vertragsinhalt, Erinnerung sieben Tage vor Ende der<br>Testphase, Zahlungsbestätigung, Hinweis bei fehlgeschlagener Zahlung, Kündigungs- und Widerrufsbestätigung, Ende von Premium.<br>Versand über Resend. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und c DSGVO. Werbung schicken wir nicht.</p>
+<h2>Kündigung und Widerruf ohne Anmeldung</h2>
+<p>Die Angaben im Formular (Name, E-Mail, Art und Zeitpunkt der Erklärung, Eingangszeit) speichern wir als Nachweis.<br><span class="pruefen">[PRÜFEN: Speicherdauer – Vorschlag: 3 Jahre ab Ende des Jahres (Verjährung § 195 BGB)]</span></p>
+<h2>Schutz vor mehrfacher Testphase</h2>
+<p>Um zu verhindern, dass dieselbe Person die kostenlose Testphase mehrfach nutzt, speichern wir beim Start einer Testphase nicht<br>umkehrbare Prüfwerte (Hash) deiner E-Mail-Adresse und des Zahlungsmittel-Prüfwerts von Stripe – auch nach Löschung deines Kontos.<br><span class="pruefen">[PRÜFEN: berechtigtes Interesse Art. 6 Abs. 1 lit. f DSGVO, Speicherdauer (Vorschlag: 2 Jahre), Hinweis auf der Bestellseite]</span></p>
+<h2>Fehlerprotokolle (Ergänzung aus Block E vom 25.11.2026)</h2>
+<p>Tritt auf der Seite ein technischer Fehler auf, sendet dein Browser eine Fehlermeldung an unseren Server: Fehlertext, gekürzter<br>Programmablauf (ohne Adressparameter), Ansicht, App-Version und grobe Geräteangabe. Seit dem 25.11.2026 kommen einige<br>Umfeldangaben ohne Personenbezug dazu, damit wir Fehler einordnen können:</p>
+<ul><li>angezeigter Marktstress-Wert und Stufe (Zahlen),</li><li>ob die Seite automatisch übersetzt wird, ob eine Browser-Erweiterung in die Seite eingreift und ob der Browser automatisiert</li></ul>
+<p>gesteuert wird (jeweils nur ja/nein),</p>
+<ul><li>ob die Seite sichtbar war (sichtbar/verborgen/vorgeladen),</li><li>die Domain der verweisenden Seite (ohne Pfad und Parameter).</li></ul>
+<p>Wir speichern keine E-Mail-Adresse, keine Nutzer-ID, keine IP-Adresse und keine Eingaben. Die Meldungen werden je Fehlerart<br>zusammengefasst und nach 30 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Betrieb und Fehlerbehebung).</p>
+<h2>Abo-Verwaltung in der App (RevenueCat) – nur wenn die App Abos verkauft</h2>
+<p>Damit ein Abo auf der Website und in der App gleich gilt, kann RevenueCat, Inc. (USA) als Auftragsverarbeiter eingesetzt werden.<br>Übermittelt werden die Nutzer-ID (keine E-Mail-Adresse) sowie Kauf- und Abo-Daten aus Apple. <span class="pruefen">[PRÜFEN: AVV, DPF/SCC]</span></p>
+<h2>Käufe in der iOS-App (Apple)</h2>
+<p>Kaufst du Premium in der App, schließt du den Kaufvertrag mit Apple. Apple verarbeitet Zahlungs- und Kaufdaten in eigener<br>Verantwortung. Wir erhalten nur, ob und welches Abo besteht.</p></main></body></html>

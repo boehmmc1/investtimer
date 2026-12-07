@@ -180,6 +180,7 @@ async def ablauf_n(b, tag):
         pruefe("Danke, dein Premium läuft." in t and "Testphase bis" in t and e.datum_in(30) in t and "Verträge hier kündigen" in t,
                f"{tag}: Bestaetigungsseite (Abo, Testphase bis {e.datum_in(30)}, erste Abbuchung, Kuendigungslink)", t[:200])
         mail(k, "Deine Bestellung", t_b, tag)
+        await e.teilen_ohne_404(pg, tag, fehler)   # A2 07.12.2026: Teilen mit Premium, Bild ohne 404
         # Testwerkzeuge im Konto
         await konto_oeffnen(pg)
         t_e = time.time()

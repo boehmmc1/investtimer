@@ -216,6 +216,13 @@ def it_teilen_stand(request: Request):
     with open(os.path.join(stand["ordner"], "manifest.json"), encoding="utf-8") as f:
         m = json.load(f)
     m["aktuell"] = True
+    # Welche Bilder des Stands schon als Datei liegen (A2, 07.12.2026): die Seite fragt nur diese direkt an, alle anderen ueber
+    # /api/teilen/bild (rendert einmal, leitet dann auf die Datei). Vorher pruefte sie per HEAD und bekam zwischen neuer Berechnung
+    # und Vorab-Timer (bis 5 Min.) eine 404 in der Konsole.
+    try:
+        m["bilder"] = sorted(n[:-4] for n in os.listdir(stand["ordner"]) if n.endswith(".png"))
+    except OSError:
+        m["bilder"] = []
     return _JSONResp(m, headers={"Cache-Control": "no-store"})
 
 
