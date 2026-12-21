@@ -23,6 +23,9 @@ import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import chrome_headless  # noqa: E402  eigenes Profil/TMPDIR je Start (Vorfall 21.12.2026)
+
 ZIEL = Path(os.environ.get("IT_TEILEN_DIR", "/var/lib/investtimer/teilen"))
 DATEN = os.environ.get("IT_STRESS_DATEI", "/var/lib/investtimer/data/stress.json")
 HISTORIE = os.environ.get("IT_HISTORIE_URL", "http://127.0.0.1:8100/v1/investtimer/historie-oeffentlich")
@@ -358,9 +361,7 @@ def rendern(html_text, W, H, ziel):
         seite_ = Path(tmp) / "s.html"
         seite_.write_text(html_text, encoding="utf-8")
         bild = Path(tmp) / "b.png"
-        subprocess.run(["nice", "-n", "10", CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                        "--virtual-time-budget=4000", "--window-size=%d,%d" % (W, H), "--screenshot=" + str(bild), seite_.as_uri()],
-                       check=True, capture_output=True, timeout=90)
+        chrome_headless.screenshot(seite_.as_uri(), bild, W, H, tmp, extra=["--virtual-time-budget=4000"], timeout=90, nice=10)
         optimieren(bild)
         shutil.copy(bild, ziel)
     os.chmod(ziel, 0o644)

@@ -125,6 +125,8 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
   `/api/teilen/bild` (302 auf Datei; mit `IT_TEILEN_AKTUELL=1` + Login aktueller Stand, privat, je Tag), `/s/wert|verlauf|phase/...` (og/twitter-Tags,
   Weiterleitung mit ?z= / ?phase= / lang=en und utm). Frontend `tools/teilen.js` (Knoepfe, navigator.share, Dialog), Startparameter in `tools/verlauf.js`.
   nginx-Bloecke in `deploy/nginx.live.conf` (= /etc/nginx/sites-available/investtimer). Tests: `tests/ui/test_teilen.py`, Teilen-Teil in `tests/test_ki_limit_api.py`.
+  Chrome fuer Bilder (teilen_bilder.py, og_bild.py) nur ueber `server/chrome_headless.screenshot` starten: eigenes Profil + TMPDIR im Temp-Ordner,
+  eigene Prozessgruppe, Timeout beendet die ganze Gruppe. Vorfall 21.12.2026: ohne das ~3.900 CRX-Reste/Tag in /tmp (Platte voll) und haengende Chromes.
 - QA seit 20.11.2026: `tools/qa_gesamt.sh` [--mail] [--mails] [--schnell] fuehrt `tests/qa/{funktion,daten,sicherheit,datenschutz,qualitaet,betrieb}.py` nacheinander aus
   (Werkzeuge /opt/investtimer-qa: venv mit Playwright, node_modules mit lighthouse/axe-core), Ergebnisse /var/lib/investtimer/qa/<datum>/, Kurzbericht `tests/qa/bericht.py`.
   Timer `investtimer-qa` sonntags 06:00 Europe/Berlin (nur Kurzbericht per Mail). Nur Testkonten (qa-*@investtimer.net, werden geloescht). QA-Laeufe nie parallel
