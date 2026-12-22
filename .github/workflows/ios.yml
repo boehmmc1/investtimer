@@ -3,7 +3,7 @@
 name: iOS-App
 on:
   push:
-    branches: [main]
+    branches: [main, app]
     paths: ["app/**", "public/index.html", "tools/konto.js", "tools/alarme.js", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
@@ -24,10 +24,14 @@ jobs:
       - run: node bauen.mjs
       - run: npx cap sync ios
       - name: Xcode-Build (Simulator)
+        shell: bash
         run: |
+          set -o pipefail
+          xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { tail -60 xcodebuild.log; exit 1; }
+          tail -5 xcodebuild.log
           test -d build/Build/Products/Debug-iphonesimulator/App.app
       - name: App-Paket pruefen
         run: |
@@ -36,3 +40,14 @@ jobs:
           test -f "$A/public/index.html"
           grep -q "app-bruecke.js" "$A/public/index.html"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$A/Info.plist"
+      # Fehlerzeilen als Anmerkung: die Check-Run-Schnittstelle zeigt sie bei oeffentlichen Repos ohne GitHub-Token (Logs nicht)
+      - name: Fehlerzeilen als Anmerkung
+        if: failure()
+        shell: bash
+        run: |
+          melden() { python3 -c 'import sys; t=sys.stdin.read()[-3500:]; print("::error title="+sys.argv[1]+"::"+t.replace("%","%25").replace("\r","").replace("\n","%0A")) if t.strip() else None' "$1"; }
+          ls -la . ios/App 2>&1 | tail -30 | melden "Ordner"
+          if [ -f xcodebuild.log ]; then
+            grep -E "(error|fatal error):|^ld: |Undefined symbols|BUILD FAILED" xcodebuild.log | sort -u | head -30 | melden "Xcode-Fehler"
+            tail -30 xcodebuild.log | melden "Xcode-Ende"
+          fi
