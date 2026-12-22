@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   simulator:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # ARM-Macs waren am 22.12.2026 nicht verfuegbar (Lauf 50), fuer den Simulator-Build genuegt Intel
     timeout-minutes: 40
     defaults:
       run:
@@ -27,6 +27,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)   # Capacitor 8 braucht Xcode 26
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
