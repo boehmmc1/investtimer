@@ -14,13 +14,23 @@ permissions:
 jobs:
   testflight:
     if: ${{ vars.APPLE_SECRETS_DA == 'true' }}
-    runs-on: macos-15
+    runs-on: macos-26   # Xcode 26 mit iOS-26-SDK (Pflicht seit 28.04.2026)
     timeout-minutes: 45
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 26 pruefen
+        shell: bash
+        run: |
+          V=$(xcodebuild -version); echo "$V"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version); echo "iOS-SDK $SDK"
+          echo "::notice title=Xcode::$(echo $V) - iOS-SDK $SDK"
+          N=$(echo "$V" | sed -nE 's/^Xcode ([0-9]+).*/\1/p')
+          if [ -z "$N" ] || [ "$N" -lt 26 ] || [ "${SDK%%.*}" -lt 26 ]; then
+            echo "::error title=Xcode zu alt::Noetig ist Xcode 26 mit iOS-26-SDK, gefunden: $(echo $V), SDK $SDK"; exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -29,7 +39,10 @@ jobs:
         env:
           IT_APP_KAUF: ${{ vars.APP_KAUF == '1' && '1' || '0' }}
         run: node bauen.mjs
-      - run: npx cap sync ios
+      - name: Native Plugins (RevenueCat nur mit APP_KAUF=1)
+        env:
+          IT_APP_KAUF: ${{ vars.APP_KAUF == '1' && '1' || '0' }}
+        run: npx cap sync ios
       - name: Schluessel ablegen (nur auf dem Runner)
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}

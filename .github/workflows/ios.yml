@@ -10,13 +10,23 @@ permissions:
   contents: read
 jobs:
   simulator:
-    runs-on: macos-15-intel   # ARM-Macs waren am 22.12.2026 nicht verfuegbar (Lauf 50), fuer den Simulator-Build genuegt Intel
+    runs-on: macos-26   # Xcode 26 mit iOS-26-SDK (Pflicht fuer Capacitor 8 und seit 28.04.2026 fuer App Store Connect)
     timeout-minutes: 40
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 26 pruefen
+        shell: bash
+        run: |
+          V=$(xcodebuild -version); echo "$V"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version); echo "iOS-SDK $SDK"
+          echo "::notice title=Xcode::$(echo $V) - iOS-SDK $SDK"
+          N=$(echo "$V" | sed -nE 's/^Xcode ([0-9]+).*/\1/p')
+          if [ -z "$N" ] || [ "$N" -lt 26 ] || [ "${SDK%%.*}" -lt 26 ]; then
+            echo "::error title=Xcode zu alt::Noetig ist Xcode 26 mit iOS-26-SDK, gefunden: $(echo $V), SDK $SDK"; exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,21 +37,33 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)   # Capacitor 8 braucht Xcode 26
-          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
-          xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { tail -60 xcodebuild.log; exit 1; }
           tail -5 xcodebuild.log
           test -d build/Build/Products/Debug-iphonesimulator/App.app
       - name: App-Paket pruefen
+        shell: bash
         run: |
-          A=build/Build/Products/Debug-iphonesimulator/App.app
-          test -f "$A/PrivacyInfo.xcprivacy"
-          test -f "$A/public/index.html"
-          grep -q "app-bruecke.js" "$A/public/index.html"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$A/Info.plist"
+          A=build/Build/Products/Debug-iphonesimulator/App.app; W="$A/PlugIns/InvestTimerWidget.appex"
+          fehlt() { echo "::error title=App-Paket::$1"; exit 1; }
+          pl() { /usr/libexec/PlistBuddy -c "Print :$2" "$1"; }
+          test -d "$W" || fehlt "InvestTimerWidget.appex fehlt im Paket"
+          test -x "$W/InvestTimerWidget" || fehlt "Programmdatei des Widgets fehlt"
+          for D in "$A" "$W"; do
+            grep -q "1C8F.1" <(plutil -convert xml1 -o - "$D/PrivacyInfo.xcprivacy") || fehlt "PrivacyInfo ohne UserDefaults-Grund in $D"
+          done
+          if plutil -convert xml1 -o - "$A/PrivacyInfo.xcprivacy" | grep -q PurchaseHistory; then fehlt "Kaufverlauf in PrivacyInfo"; fi
+          [ "$(pl "$A/Info.plist" CFBundleIdentifier)" = net.investtimer.app ] || fehlt "Bundle-ID der App"
+          [ "$(pl "$W/Info.plist" CFBundleIdentifier)" = net.investtimer.app.widget ] || fehlt "Bundle-ID des Widgets"
+          [ "$(pl "$W/Info.plist" NSExtension:NSExtensionPointIdentifier)" = com.apple.widgetkit-extension ] || fehlt "Widget-Erweiterungspunkt"
+          [ "$(pl "$A/Info.plist" CFBundleShortVersionString)" = "$(pl "$W/Info.plist" CFBundleShortVersionString)" ] || fehlt "Versionen verschieden"
+          grep -q "app-bruecke.js" "$A/public/index.html" || fehlt "Bruecke fehlt"
+          # App 1.0 ohne Kauf: weder Modul noch RevenueCat im Paket
+          test ! -e "$A/public/app-kauf.js" || fehlt "app-kauf.js im Paket"
+          if find "$A" -iname "*revenuecat*" | grep -q .; then fehlt "RevenueCat im Paket"; fi
+          if grep -rqia "revenuecat" "$A" ; then fehlt "RevenueCat-Spuren: $(grep -rlia revenuecat "$A" | head -3 | tr '\n' ' ')"; fi
+          echo "::notice title=App-Paket::App $(pl "$A/Info.plist" CFBundleShortVersionString), InvestTimerWidget.appex vorhanden, Datenschutz-Manifeste ok, ohne RevenueCat"
       # Fehlerzeilen als Anmerkung: die Check-Run-Schnittstelle zeigt sie bei oeffentlichen Repos ohne GitHub-Token (Logs nicht)
       - name: Fehlerzeilen als Anmerkung
         if: failure()

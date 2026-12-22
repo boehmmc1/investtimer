@@ -55,6 +55,13 @@ unless widget
   bf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 end
 
+# Datenschutz-Manifest auch in das Widget-Paket (nutzt UserDefaults der App Group, Grund 1C8F.1)
+unless widget.resources_build_phase.files_references.compact.any? { |f| f.path&.end_with?('PrivacyInfo.xcprivacy') }
+  gruppe = proj.main_group.find_subpath('InvestTimerWidget', false) or abort 'Gruppe InvestTimerWidget fehlt'
+  ref = gruppe.files.find { |f| f.path == 'PrivacyInfo.xcprivacy' } || gruppe.new_reference('PrivacyInfo.xcprivacy')
+  widget.add_resources([ref])
+end
+
 # 3) Versionsnummern der Erweiterung immer gleich der App (App Store verlangt das)
 app_cfg = app.build_configurations.first.build_settings
 widget.build_configurations.each do |c|
