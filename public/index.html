@@ -974,8 +974,8 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
 <script type="application/json" id="investtimer-result">
 {
  "model": "investtimer-us-market-stress",
- "asOf": "2026-11-06",
- "rounded": 48,
+ "asOf": "2026-11-22",
+ "rounded": 73,
  "count": 14,
  "total": 14,
  "rows": [
@@ -1033,11 +1033,7 @@ body:not(.members-layout) .first-look .details-toggle{margin-top:16px}
    "name": "positioning"
   }
  ],
- "bloecke": {
-  "volatility": 56.3,
-  "price": 44.0,
-  "positioning": 41.0
- }
+ "bloecke": {}
 }
 </script>
 
@@ -3119,7 +3115,7 @@ const KA={de:{
 }};
 const ka=k=>(KA[document.documentElement.lang==='en'?'en':'de'][k])||k;
 const angemeldet=()=>!!(IT.member&&(IT.session||(IT.emailVonSitzung&&IT.emailVonSitzung())));
-const VERSION={"v": "2026.12.07-1225", "d": "07.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
+const VERSION={"v": "2026.12.22-1449", "d": "22.12.2026"};window.INVESTTIMER_VERSION=VERSION.v;
 const zustand={nutzer:null,alarme:null,konto:null,meldung:'',meldungOk:false,laedt:false};
 const sicht=document.createElement('section');sicht.id='konto-ansicht';sicht.className='konto-ansicht';sicht.hidden=true;sicht.setAttribute('aria-labelledby','konto-ansicht-titel');
 ($('#ki-ansicht')||$('.app-header'))?.after(sicht);
@@ -3896,11 +3892,13 @@ async function stand(){
  return ladeManifest();
 }
 /* Bilder liegen als fertige Dateien vor (zeitversetzt: /teilen/<datum>/, aktuell: /teilen/live/<stamp>/, vom Server nach jeder
-   Berechnung vorab erzeugt). Fehlt eine Datei ausnahmsweise noch, rendert die API sie einmal (nur mit Login). */
+   Berechnung vorab erzeugt). Die Seite fragt nur Dateien an, die der Stand als vorhanden meldet (m.bilder); fehlt eine noch
+   (neue Berechnung, Vorab-Timer noch nicht gelaufen), rendert die API sie einmal (nur mit Login) und leitet auf die Datei -
+   nie eine 404 (A2, 07.12.2026: vorher HEAD-Probe auf die Datei). */
 const pfad=(m,z,fmt)=>(m.stamp?'/teilen/live/'+m.stamp:'/teilen/'+m.asOf)+'/'+z.name+'-'+fmt+'-'+sp()+'.png';
 async function bildUrl(m,z,fmt){
  const p=pfad(m,z,fmt);if(!m.stamp)return p;
- const h=await fetch(p,{method:'HEAD'}).catch(()=>null);if(h&&h.ok)return p;
+ if(Array.isArray(m.bilder)&&m.bilder.includes(z.name+'-'+fmt+'-'+sp()))return p;
  const q=z.name.split('-'),art=q[0],tok=IT.token?await IT.token():null;
  const r=await fetch('/api/teilen/bild?aktuell=1&art='+art+(art==='verlauf'?'&zeitraum='+q[1]:'')+(art==='phase'?'&phase='+q[1]:'')+'&format='+fmt+'&l='+sp(),
   {headers:tok?{Authorization:'Bearer '+tok}:{}});

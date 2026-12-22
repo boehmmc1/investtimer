@@ -55,11 +55,13 @@ async function stand(){
  return ladeManifest();
 }
 /* Bilder liegen als fertige Dateien vor (zeitversetzt: /teilen/<datum>/, aktuell: /teilen/live/<stamp>/, vom Server nach jeder
-   Berechnung vorab erzeugt). Fehlt eine Datei ausnahmsweise noch, rendert die API sie einmal (nur mit Login). */
+   Berechnung vorab erzeugt). Die Seite fragt nur Dateien an, die der Stand als vorhanden meldet (m.bilder); fehlt eine noch
+   (neue Berechnung, Vorab-Timer noch nicht gelaufen), rendert die API sie einmal (nur mit Login) und leitet auf die Datei -
+   nie eine 404 (A2, 07.12.2026: vorher HEAD-Probe auf die Datei). */
 const pfad=(m,z,fmt)=>(m.stamp?'/teilen/live/'+m.stamp:'/teilen/'+m.asOf)+'/'+z.name+'-'+fmt+'-'+sp()+'.png';
 async function bildUrl(m,z,fmt){
  const p=pfad(m,z,fmt);if(!m.stamp)return p;
- const h=await fetch(p,{method:'HEAD'}).catch(()=>null);if(h&&h.ok)return p;
+ if(Array.isArray(m.bilder)&&m.bilder.includes(z.name+'-'+fmt+'-'+sp()))return p;
  const q=z.name.split('-'),art=q[0],tok=IT.token?await IT.token():null;
  const r=await fetch('/api/teilen/bild?aktuell=1&art='+art+(art==='verlauf'?'&zeitraum='+q[1]:'')+(art==='phase'?'&phase='+q[1]:'')+'&format='+fmt+'&l='+sp(),
   {headers:tok?{Authorization:'Bearer '+tok}:{}});
