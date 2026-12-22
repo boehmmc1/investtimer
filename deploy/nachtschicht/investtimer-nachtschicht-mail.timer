@@ -1,0 +1,10 @@
+[Unit]
+Description=InvestTimer: Morgenmail der Nachtschicht taeglich 04:50 UTC
+
+[Timer]
+OnCalendar=*-*-* 04:50:00 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
