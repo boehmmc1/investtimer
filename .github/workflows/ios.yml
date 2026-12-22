@@ -38,6 +38,7 @@ jobs:
       - run: node bauen.mjs
       - run: npx cap sync ios
       - name: Xcode-Build (Simulator)
+        timeout-minutes: 15   # ueblich sind 3 Min.; ein haengender Rechner soll nicht 40 Min. blockieren
         shell: bash
         run: |
           set -o pipefail
