@@ -102,6 +102,10 @@ export function appFassung(html, { kauf, basis }) {
     html = einmal(html, "IT.oeffneKonto=oeffneKonto;", "IT.oeffneKonto=(o,a,x)=>oeffneKonto(o,'konto',x);");
     html = einmal(html, "oeffneKonto(b,konto&&konto.pflicht&&!konto.premium?'paywall':'konto')", "oeffneKonto(b,'konto')");
   }
+  if (!kauf) {
+    html = html.replace(/\/\*(?:(?!\*\/)[\s\S])*RevenueCat(?:(?!\*\/)[\s\S])*\*\//g, ""); // Quelltext-Kommentar zum Kauf
+    if (/revenuecat/i.test(html)) throw new Error("App-Anpassung: RevenueCat-Spur im Paket ohne Kauf");
+  }
   const texte = sichtbareTexte(html);
   for (const [name, regel] of [["Web-Hinweis", VERBOTEN_APP], ...(kauf ? [] : [["Kauf-Hinweis", VERBOTEN_OHNE_KAUF]])]) {
     const treffer = texte.filter(x => regel.test(x));

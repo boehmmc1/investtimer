@@ -2,7 +2,7 @@
    - Relative Aufrufe (/api, /data) gehen an https://investtimer.net
    - Push-Mitteilungen ueber Apple (APNs) statt Web-Push
    - KI erst nach Zustimmung (je Konto, im Konto widerrufbar)
-   - Kauf ueber Apple (RevenueCat) nur, wenn mit IT_APP_KAUF=1 gebaut: dann liegt app-kauf.js mit im Paket, sonst nicht */
+   - Kauf ueber Apple nur, wenn mit IT_APP_KAUF=1 gebaut: dann liegt app-kauf.js mit im Paket, sonst nicht */
 (function () {
   const cfg = window.INVESTTIMER_APP || {};
   const basis = (cfg.api || "https://investtimer.net").replace(/\/$/, "");
