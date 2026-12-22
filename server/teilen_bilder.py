@@ -23,6 +23,9 @@ import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import chrome_headless  # noqa: E402  eigenes Profil/TMPDIR je Start (Vorfall 21.12.2026)
+
 ZIEL = Path(os.environ.get("IT_TEILEN_DIR", "/var/lib/investtimer/teilen"))
 DATEN = os.environ.get("IT_STRESS_DATEI", "/var/lib/investtimer/data/stress.json")
 HISTORIE = os.environ.get("IT_HISTORIE_URL", "http://127.0.0.1:8100/v1/investtimer/historie-oeffentlich")
@@ -358,12 +361,38 @@ def rendern(html_text, W, H, ziel):
         seite_ = Path(tmp) / "s.html"
         seite_.write_text(html_text, encoding="utf-8")
         bild = Path(tmp) / "b.png"
-        subprocess.run(["nice", "-n", "10", CHROME, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                        "--virtual-time-budget=4000", "--window-size=%d,%d" % (W, H), "--screenshot=" + str(bild), seite_.as_uri()],
-                       check=True, capture_output=True, timeout=90)
+        chrome_headless.screenshot(seite_.as_uri(), bild, W, H, tmp, extra=["--virtual-time-budget=4000"], timeout=90, nice=10)
         optimieren(bild)
         shutil.copy(bild, ziel)
     os.chmod(ziel, 0o644)
+    live_aufraeumen()
+
+
+# Aufbewahrung der Live-Staende (aktueller Wert, eingeloggt geteilt; /teilen/live/<stamp>/, ~48 Staende/Tag):
+# live 30 Tage, Testumgebung (IT_TESTUMGEBUNG=1) 7 Tage, ueberschreibbar mit IT_TEILEN_LIVE_TAGE.
+# Laeuft hoechstens einmal pro Stunde je Prozess nach dem Rendern, damit auch die APIs (8100/8101) aufraeumen,
+# die dieses Modul importieren; vorher raeumte nur der Tageslauf (main) und nur live auf (Platte, 22.12.2026).
+LIVE_TAGE = int(os.environ.get("IT_TEILEN_LIVE_TAGE") or (7 if os.environ.get("IT_TESTUMGEBUNG") == "1" else 30))
+_live_aufgeraeumt = 0.0
+
+
+def live_aufraeumen(basis=None, tage=None, sofort=False):
+    global _live_aufgeraeumt
+    if not sofort and time.time() - _live_aufgeraeumt < 3600:
+        return 0
+    _live_aufgeraeumt = time.time()
+    live = Path(basis or ZIEL) / "live"
+    grenze = time.time() - (tage or LIVE_TAGE) * 86400
+    weg = 0
+    if live.is_dir():
+        for alt in live.iterdir():
+            try:
+                if alt.is_dir() and not alt.is_symlink() and alt.stat().st_mtime < grenze:
+                    shutil.rmtree(alt)
+                    weg += 1
+            except OSError:
+                pass
+    return weg
 
 
 def manifest(d):
@@ -411,11 +440,7 @@ def main():
     if neueste.is_symlink() or neueste.exists():
         neueste.unlink()
     neueste.symlink_to(ordner.name)
-    live = ziel_basis / "live"
-    if live.is_dir():   # Live-Staende (aktueller Wert, eingeloggt geteilt) 30 Tage
-        for alt in live.iterdir():
-            if alt.is_dir() and time.time() - alt.stat().st_mtime > 30 * 86400:
-                shutil.rmtree(alt)
+    live_aufraeumen(ziel_basis, sofort=True)   # Live-Staende: LIVE_TAGE (live 30, Testumgebung 7)
     for alt in ziel_basis.iterdir():
         if alt.is_dir() and not alt.is_symlink() and alt.name[:2] == "20" and time.time() - alt.stat().st_mtime > 60 * 86400:
             shutil.rmtree(alt)

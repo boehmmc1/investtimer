@@ -125,6 +125,8 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
   `/api/teilen/bild` (302 auf Datei; mit `IT_TEILEN_AKTUELL=1` + Login aktueller Stand, privat, je Tag), `/s/wert|verlauf|phase/...` (og/twitter-Tags,
   Weiterleitung mit ?z= / ?phase= / lang=en und utm). Frontend `tools/teilen.js` (Knoepfe, navigator.share, Dialog), Startparameter in `tools/verlauf.js`.
   nginx-Bloecke in `deploy/nginx.live.conf` (= /etc/nginx/sites-available/investtimer). Tests: `tests/ui/test_teilen.py`, Teilen-Teil in `tests/test_ki_limit_api.py`.
+  Chrome fuer Bilder (teilen_bilder.py, og_bild.py) nur ueber `server/chrome_headless.screenshot` starten: eigenes Profil + TMPDIR im Temp-Ordner,
+  eigene Prozessgruppe, Timeout beendet die ganze Gruppe. Vorfall 21.12.2026: ohne das ~3.900 CRX-Reste/Tag in /tmp (Platte voll) und haengende Chromes.
 - QA seit 20.11.2026: `tools/qa_gesamt.sh` [--mail] [--mails] [--schnell] fuehrt `tests/qa/{funktion,daten,sicherheit,datenschutz,qualitaet,betrieb}.py` nacheinander aus
   (Werkzeuge /opt/investtimer-qa: venv mit Playwright, node_modules mit lighthouse/axe-core), Ergebnisse /var/lib/investtimer/qa/<datum>/, Kurzbericht `tests/qa/bericht.py`.
   Timer `investtimer-qa` sonntags 06:00 Europe/Berlin (nur Kurzbericht per Mail). Nur Testkonten (qa-*@investtimer.net, werden geloescht). QA-Laeufe nie parallel
@@ -137,6 +139,8 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
   Externe Erreichbarkeit: .github/workflows/erreichbarkeit.yml (alle 5 Min., Fehler -> GitHub-Mail an den Repo-Inhaber).
 - Teilen v2 (20.11.2026 abends): IT_TEILEN_AKTUELL=1 (Michel). Eingeloggt: `/api/teilen/stand` (gleiche Quelle wie /api/aktuell, `_it_aktuell_roh`) und
   `/api/teilen/bild?aktuell=1` rendern je Wert+Zeitstempel einmal nach `/var/lib/investtimer/teilen/live/<JJJJ-MM-TTTHHMM>/` (oeffentlich, 30 Tage),
+  Aufbewahrung live/: `teilen_bilder.live_aufraeumen` (nach dem Rendern, max. 1x/Std. je Prozess, auch in den APIs): live 30 Tage,
+  Testumgebung (IT_TESTUMGEBUNG=1, /var/lib/investtimer-test-teilen) 7 Tage, ueberschreibbar mit IT_TEILEN_LIVE_TAGE (seit 22.12.2026).
   Links `/s/wert/<stamp>`, `/s/verlauf/<Z>/<stamp>` (og:image = geteiltes Bild, fehlendes Querformat wird nachgerendert), Ziel `?geteilt=..&st=..` -> Band.
   Verlauf-Endpunkt eingeloggt = IT.live (`vMitAktuell` in tools/verlauf.js). Neue API-Pfade brauchen eine eigene nginx-Location (UI-Tests sehen das nicht!).
 - Verlauf erkunden (20.11.2026): Werte-Zeile `.verlauf-wertzeile` ueber dem Chart, Pointer-Events + rAF + binaere Suche (`vPos`, `vNaechster`),

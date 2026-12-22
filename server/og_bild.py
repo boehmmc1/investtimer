@@ -9,6 +9,7 @@ und og-aktuell.png als Rueckfall; Bilder aelter als 14 Tage werden geloescht. Re
 import json, math, os, shutil, subprocess, sys, tempfile, time
 from datetime import date, datetime, timezone
 from pathlib import Path
+import chrome_headless  # eigenes Profil/TMPDIR je Chrome-Start (Vorfall 21.12.2026)
 
 ZIEL = Path(os.environ.get("IT_OG_DIR", "/var/lib/investtimer/og"))
 DATEN = os.environ.get("IT_STRESS_DATEI", "/var/lib/investtimer/data/stress.json")
@@ -70,9 +71,7 @@ def main():
         seite = Path(tmp) / "og.html"
         seite.write_text(html(wert, as_of), encoding="utf-8")
         bild = Path(tmp) / "og.png"
-        subprocess.run([os.environ.get("CHROME", "/usr/bin/google-chrome"), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-                        "--force-device-scale-factor=1", "--window-size=1200,630", "--screenshot=" + str(bild), seite.as_uri()],
-                       check=True, capture_output=True, timeout=60)
+        chrome_headless.screenshot(seite.as_uri(), bild, 1200, 630, tmp, timeout=60)
         ziel = ZIEL / ("og-%s.png" % heute)
         shutil.copy(bild, ziel)
         shutil.copy(bild, ZIEL / "og-aktuell.png")
