@@ -162,3 +162,9 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
 - Browser-Tests nacheinander (tests/ui/testlauf.py: Sperre, nie waehrend des Scrapers :00/:30, Test-Chrome danach beenden).
 - Ausgeloggt: 30 Tage Verzoegerung (PUBLIC_DELAY_DAYS=30, DEC-018), Verlauf hoechstens 1 Jahr (DEC-019). Teilwerte `bloecke` aus
   marktstress.calculate, in history.json/stress.json/publicSnapshot.
+- Nachtschicht (E-42, 22.12.2026): `investtimer-nachtschicht.timer` 21:10 UTC (fertig bis 02:00), Morgenmail 04:50 UTC (`investtimer-nachtschicht-mail.timer`).
+  Quelle `deploy/nachtschicht/`, laufende Kopie `/usr/local/lib/investtimer-nachtschicht/` (einbauen: `deploy/nachtschicht/einrichten.sh`), Zustand, Aufträge und Logs
+  `/root/investtimer-nachtschicht/`. **Ausschalten: Datei `/root/investtimer-nachtschicht/AUS` anlegen** (stoppt auch einen laufenden Lauf, keine Mail).
+  Aufträge: Zeile `- [ ] P2 Text` in `auftraege.md` (nur test), `- [ ] P2 App: Text` (nur Branch app) bzw. `- [ ] P1 Fehler live: Text`. Fragen beantworten: `nachtschicht.py --antwort NR ja|nein`;
+  „Live übernehmen“ setzt nach Michels Ja die Sitzung in der Zentrale um, nie die Nachtschicht. Vorschau ohne Wirkung: `--sammeln`, `--mail --trocken`.
+  Stand App-Start für die Mail: eine Zeile in `app-start.txt`. Einreichen bei Apple, Tags und Signatur sind gesperrt.

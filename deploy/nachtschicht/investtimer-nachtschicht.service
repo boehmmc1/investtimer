@@ -1,0 +1,10 @@
+[Unit]
+Description=InvestTimer: Nachtschicht (offene Punkte, hoechstens 3 je Nacht; aus: /root/investtimer-nachtschicht/AUS)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=10
+Environment=HOME=/root
+ExecStart=/usr/bin/python3 /var/www/investtimer/deploy/zeitgrenze.py --name "Nachtschicht" --umgebung live --max 17100 --still 900 -- /usr/bin/python3 -u /usr/local/lib/investtimer-nachtschicht/nachtschicht.py --lauf
+TimeoutStartSec=17220

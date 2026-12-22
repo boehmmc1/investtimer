@@ -1,0 +1,10 @@
+[Unit]
+Description=InvestTimer: Nachtschicht taeglich 21:10 UTC, fertig bis 02:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 21:10:00 UTC
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
