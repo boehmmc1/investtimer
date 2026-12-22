@@ -78,8 +78,8 @@
         const d = document.createElement("dialog"), vorher = document.activeElement;
         d.className = "modal access-dialog"; d.id = "ki-zustimmung"; d.setAttribute("aria-labelledby", "ki-zustimmung-titel");
         d.innerHTML = '<div class="modal-top"><span class="eyebrow">' + kt("block").toUpperCase() + '</span></div>'
-          + '<h2 id="ki-zustimmung-titel" tabindex="-1">' + kt("titel") + "</h2><p>" + kt("wer") + "</p><p>" + kt("ja") + "</p><p>" + kt("nein") + "</p><p>" + kt("wahl")
-          + '</p><p><a href="' + basis + '/datenschutz.html" target="_blank" rel="noopener">' + kt("link") + "</a></p>"
+          + '<h2 id="ki-zustimmung-titel" tabindex="-1" style="outline:none">' + kt("titel") + "</h2><p>" + kt("wer") + "</p><p>" + kt("ja") + "</p><p>" + kt("nein") + "</p><p>" + kt("wahl")
+          + '</p><p><a href="' + basis + '/datenschutz.html" target="_blank" rel="noopener" style="color:inherit">' + kt("link") + "</a></p>"
           + '<button type="button" class="primary full" data-ki-wahl="ja">' + kt("ok") + "</button>"
           + '<button type="button" class="text-button" data-ki-wahl="nein">' + kt("spaeter") + "</button>";
         const ende = ja => { d.close(); d.remove(); document.body.classList.remove("access-open"); kiOffen = null; if (ja) kiSetzen(true);

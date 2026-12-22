@@ -4,6 +4,7 @@ der App (live-Verhalten: alles live), mit der nachgespielten API aus tests/ui/ha
 Ausgabe: docs/app-store-bilder/<groesse>/<nr>-<ansicht>.png
 Aufruf: <playwright-python> tools/app_screenshots.py"""
 import asyncio
+import json
 import sys
 from pathlib import Path
 
@@ -13,10 +14,19 @@ import harness  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 GROESSEN = {"6.9": (440, 956), "6.5": (414, 896)}   # Punkte; x3 = Pixel laut App Store Connect
+STICHTAG = "2026-11-18"   # die Bilder liegen im oeffentlichen Repo: nur ein Tag, der auch ohne Anmeldung schon sichtbar ist (30-Tage-Regel)
 ANSICHTEN = [("1-marktstress", ""), ("2-verlauf", "#verlauf"), ("3-ki", "#ki"), ("4-konto-alarme", "#konto")]
 
 
 async def main():
+    assert STICHTAG <= harness.stress_json()["publicSnapshot"]["asOf"], "Stichtag noch nicht oeffentlich"
+    alle = harness.HIST()
+    bis = {**alle, **harness.HIST_BIS(alle, STICHTAG)}
+    wert = next(p[1] for p in bis["taeglich"] if p[0] == STICHTAG)
+    harness.HIST = lambda: bis
+    tag = json.load(open("/var/lib/investtimer/data/history.json"))[STICHTAG]
+    harness.aktuell = lambda: {**tag, "bloecke": {"volatility": 58.4, "price": 46.0, "positioning": 47.6}}   # Teilwerte: feste Testwerte
+    harness.ALARME.stand("letzter_wert", wert)
     srv, url = harness.starten()
     aus = ROOT / "docs" / "app-store-bilder"
     async with async_playwright() as p:
@@ -35,6 +45,7 @@ async def main():
             pg = await ctx.new_page()
             await pg.goto(url + harness.LOGIN_HASH)
             await pg.wait_for_timeout(2500)
+            assert await pg.evaluate("window.InvestTimer.member&&!!window.InvestTimer.live"), "nicht angemeldet"
             for datei, hash_ in ANSICHTEN:
                 await pg.evaluate("h=>{location.hash=h||'';window.scrollTo(0,0)}", hash_)
                 await pg.wait_for_timeout(1500)

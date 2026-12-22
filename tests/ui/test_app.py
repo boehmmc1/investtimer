@@ -83,12 +83,16 @@ async def main():
                 await pg.evaluate("h=>{location.hash=h}", h); await pg.wait_for_timeout(700)
                 return await pg.evaluate(TEXT)
 
+            async def sprache():   # nach jedem Laden neu waehlen
+                await pg.evaluate("s=>{const h=document.querySelector('#header-language');h.value=s;h.dispatchEvent(new Event('change',{bubbles:true}))}", sp)
+                await pg.wait_for_timeout(200)
+                pruefe(await pg.evaluate('document.documentElement.lang') == sp, f'{sp}: Sprache aktiv')
+
             await pg.goto(url)   # ausgeloggt
             await pg.wait_for_timeout(1000)
-            if sp == 'en':
-                await pg.evaluate("()=>{const h=document.querySelector('#header-language');h.value='en';h.dispatchEvent(new Event('change',{bubbles:true}))}")
+            await sprache()
             texte = {'ausgeloggt ' + h: await ansicht(h) for h in ('', 'ki', 'verlauf', 'konto')}
-            await pg.goto(url + 'index.html' + harness.LOGIN_HASH); await pg.wait_for_timeout(1500)
+            await pg.goto(url + 'index.html' + harness.LOGIN_HASH); await pg.wait_for_timeout(1500); await sprache()
             for h in ('', 'aufbau', 'verlauf', 'ki', 'konto', 'feedback'):
                 texte[h or 'start'] = await ansicht(h)
             await ansicht('faq')
@@ -145,7 +149,7 @@ async def main():
 
             # Server meldet Bezahlschranke und Premium-Pflicht: App 1.0 zeigt trotzdem nichts vom Kauf
             harness.ZUSTAND['pflicht'] = True
-            await pg.reload(); await pg.wait_for_timeout(1500)
+            await pg.reload(); await pg.wait_for_timeout(1500); await sprache()
             texte = {h or 'start': await ansicht(h) for h in ('', 'verlauf', 'ki', 'konto')}
             await pg.click('[data-konto="passwort"]'); await pg.wait_for_timeout(500); texte['mein konto'] = await pg.evaluate(TEXT)
             treffer = [(k, KAUF.search(v).group(0)) for k, v in texte.items() if KAUF.search(v)]

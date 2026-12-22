@@ -8,9 +8,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# ein neuer Push ersetzt einen noch wartenden Lauf (spart Mac-Zeit)
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: macos-26   # Xcode 26 mit iOS-26-SDK (Pflicht fuer Capacitor 8 und seit 28.04.2026 fuer App Store Connect)
+    runs-on: macos-26-intel   # wie macos-26, aber ohne die knappen ARM-Rechner; fuer den Simulator genuegt Intel. Xcode 26 mit iOS-26-SDK (Pflicht fuer Capacitor 8 und seit 28.04.2026 fuer App Store Connect)
     timeout-minutes: 40
     defaults:
       run:
