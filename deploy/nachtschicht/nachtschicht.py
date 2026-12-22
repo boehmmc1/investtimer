@@ -363,7 +363,10 @@ def git(*a, wo=None, ok=True, t=180):
 def repo_bereit():
     if not REPO.exists():
         quelle = ORIGIN or git("remote", "get-url", "origin", wo=LIVE)
-        sh("git", "clone", "--quiet", quelle, REPO, t=600)
+        ssh = "" if ORIGIN else git("config", "--get", "core.sshCommand", wo=LIVE)     # Lese-Schluessel wie beim Live-Checkout
+        sh("git", *(["-c", "core.sshCommand=" + ssh] if ssh else []), "clone", "--quiet", quelle, REPO, t=600)
+        if ssh:
+            git("config", "core.sshCommand", ssh)
         git("config", "user.name", "InvestTimer Nachtschicht")
         git("config", "user.email", "agent@volafly.local")
         if not ORIGIN:
