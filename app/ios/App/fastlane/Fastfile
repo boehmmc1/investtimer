@@ -1,28 +1,50 @@
-# TestFlight-Build fuer InvestTimer (Auftrag D, 07.12.2026). Laeuft in .github/workflows/ios-testflight.yml (macOS-Runner).
-# Signatur: Distributionszertifikat (.p12) wird in einen temporaeren Schluesselbund importiert, Profile verwaltet Xcode
-# automatisch ueber den App-Store-Connect-API-Schluessel (-allowProvisioningUpdates). Keine Zugangsdaten im Repo.
+# TestFlight-Build fuer InvestTimer. Laeuft in .github/workflows/ios-testflight.yml (macOS-Runner), Umbau 22.12.2026:
+# Noetig ist nur der App-Store-Connect-API-Schluessel (Rolle Admin) und die Team-ID. Zertifikat und Profile legt der Lauf ueber die
+# Schnittstelle selbst an und zieht das Zertifikat am Ende zurueck (hochgeladene Builds bleiben gueltig, Apple signiert sie neu).
+# Es gibt also keinen privaten Signaturschluessel, den jemand aufbewahren muss. Hier wird NICHTS zur Pruefung eingereicht.
+require 'spaceship'
 default_platform(:ios)
+
+APP_ID = "net.investtimer.app"
+WIDGET_ID = "net.investtimer.app.widget"
 
 platform :ios do
   lane :testflight_hochladen do
-    key_pfad = File.expand_path("../asc_key.p8", __dir__)
-    api_key = app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-                                        key_filepath: key_pfad, in_house: false)
+    team = ENV.fetch("APPLE_TEAM_ID").strip
+    api_key = app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID").strip, issuer_id: ENV.fetch("ASC_ISSUER_ID").strip,
+                                        key_content: ENV.fetch("ASC_KEY_P8"), in_house: false)
     setup_ci
-    import_certificate(certificate_path: File.expand_path("../zertifikat.p12", __dir__), certificate_password: ENV.fetch("CERT_PASSWORD"),
-                       keychain_name: "fastlane_tmp_keychain", keychain_password: "")
+    projekt = File.expand_path("../App.xcodeproj", __dir__)
     version = (ENV["APP_VERSION"] || "").sub(/^app-v/, "")
-    increment_version_number(version_number: version, xcodeproj: "App.xcodeproj") unless version.empty?
-    build = latest_testflight_build_number(api_key: api_key, app_identifier: "net.investtimer.app", initial_build_number: 0) + 1
-    increment_build_number(build_number: build, xcodeproj: "App.xcodeproj")
-    sh("ruby #{File.expand_path('../../widget_einbauen.rb', __dir__)}")   # gleicht Versionen der Widget-Erweiterung an die App an
-    build_app(project: "App.xcodeproj", scheme: "App", configuration: "Release", export_method: "app-store",
-              xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{key_pfad} -authenticationKeyID #{ENV['ASC_KEY_ID']} " \
-                      "-authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']} DEVELOPMENT_TEAM=#{ENV.fetch('APPLE_TEAM_ID')} CODE_SIGN_STYLE=Automatic",
-              export_xcargs: "-allowProvisioningUpdates -authenticationKeyPath #{key_pfad} -authenticationKeyID #{ENV['ASC_KEY_ID']} " \
-                             "-authenticationKeyIssuerID #{ENV['ASC_ISSUER_ID']}",
-              output_directory: "build", output_name: "InvestTimer.ipa")
-    upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true,
-                         changelog: "InvestTimer #{version} (Build #{build})")
+    build = latest_testflight_build_number(api_key: api_key, app_identifier: APP_ID, initial_build_number: 0) + 1
+    # gilt fuer App und Widget zugleich (Apple verlangt gleiche Versionen), ohne Projektdateien zu aendern
+    versionen = "CURRENT_PROJECT_VERSION=#{build}" + (version.empty? ? "" : " MARKETING_VERSION=#{version}")
+
+    zertifikat = nil
+    begin
+      get_certificates(api_key: api_key, force: true, output_path: "/tmp/signatur")
+      zertifikat = lane_context[SharedValues::CERT_CERTIFICATE_ID]
+      profile = { "App" => APP_ID, "InvestTimerWidget" => WIDGET_ID }.map do |ziel, kennung|
+        get_provisioning_profile(api_key: api_key, app_identifier: kennung, cert_id: zertifikat, force: true,
+                                 provisioning_name: "InvestTimer CI #{ziel}", output_path: "/tmp/signatur")
+        name = lane_context[SharedValues::SIGH_NAME]
+        update_code_signing_settings(use_automatic_signing: false, path: projekt, targets: [ziel], team_id: team,
+                                     code_sign_identity: "Apple Distribution", profile_name: name)
+        [kennung, name]
+      end.to_h
+      build_app(project: projekt, scheme: "App", configuration: "Release", export_method: "app-store", xcargs: versionen,
+                export_options: { signingStyle: "manual", teamID: team, provisioningProfiles: profile },
+                output_directory: "build", output_name: "InvestTimer.ipa")
+      upload_to_testflight(api_key: api_key, skip_submission: true, skip_waiting_for_build_processing: true)
+    ensure
+      if zertifikat
+        begin
+          Spaceship::ConnectAPI.token ||= Spaceship::ConnectAPI::Token.create(**api_key.slice(:key_id, :issuer_id), key: api_key[:key])
+          Spaceship::ConnectAPI::Certificate.get(certificate_id: zertifikat).delete!
+        rescue StandardError => e
+          UI.important("Zertifikat #{zertifikat} bitte spaeter zurueckziehen: #{e.class}")
+        end
+      end
+    end
   end
 end

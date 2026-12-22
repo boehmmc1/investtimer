@@ -17,7 +17,7 @@ Die Schnittstellen der Website erlauben dafür die Herkunft `capacitor://localho
 | Name | InvestTimer |
 | Bundle-ID | `net.investtimer.app` |
 | Geräte | iPhone (ab iOS 15) |
-| Abos | `net.investtimer.premium.monthly`, `net.investtimer.premium.yearly`, Berechtigung `premium` |
+| Abos | in 1.0 keine; später `net.investtimer.premium.monthly`, `net.investtimer.premium.yearly`, Berechtigung `premium` |
 | Push | APNs, Entitlement `aps-environment` (beim Export für den App Store automatisch `production`) |
 
 ## Inhalt aktualisieren (ohne Mac)
@@ -36,22 +36,14 @@ Test im nachgespielten iPhone: `/opt/investtimer-qa/venv/bin/python tests/ui/tes
 
 1. Unter developer.apple.com die App-ID `net.investtimer.app` mit „Push Notifications“ anlegen.
 2. In App Store Connect die App anlegen. Primärsprache Deutsch, Kategorie Finanzen.
-   - Abos und Einführungsangebot einrichten (siehe `docs/premium-und-app.md`).
    - Datenschutzangaben eintragen: E-Mail, Nutzer-ID, KI-Fragen, Kundensupport, Diagnose nach der Tabelle in `docs/app-store.md`, ohne Tracking, in 1.0 ohne Käufe.
-3. Bauen, Weg A, mit einem Mac:
-   - `cd app && npm ci && node bauen.mjs && npx cap open ios`;
-   - in Xcode das Team wählen, dann Product → Archive → Distribute → App Store Connect.
-4. Bauen, Weg B, ohne Mac über GitHub Actions. Dafür müssen diese Secrets im Repository hinterlegt sein:
-   - App-Store-Connect-API-Schlüssel (`.p8`, Key-ID, Issuer-ID);
-   - Signaturzertifikat (`.p12` mit Passwort);
-   - Provisioning-Profil.
+3. Bei GitHub vier Secrets hinterlegen: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der Datei), `APPLE_TEAM_ID`. Der API-Schlüssel braucht die Rolle Admin, weil der Build Zertifikat und Profile selbst anlegt.
+4. Tag `app-v1.0.0` pushen. `ios-testflight.yml` prüft die Secrets, baut, signiert, lädt zu TestFlight hoch und zieht das Zertifikat wieder zurück. Eingereicht wird dabei nichts.
 
-   Der Workflow archiviert dann mit `xcodebuild archive` und lädt den Build mit `xcrun altool` hoch. Er wird ergänzt, sobald die Schlüssel da sind.
+   Was die App-Store-Connect-Schnittstelle kann: Bundle-IDs mit Fähigkeiten, Zertifikat per CSR, Profile, TestFlight-Gruppen, Texte und Screenshots. Was nur im Browser geht: App Group anlegen und zuordnen, App-Eintrag anlegen, APNs-Schlüssel, Händlerstatus, Datenschutzangaben.
 5. In TestFlight intern testen:
    - Anmeldung mit Code;
    - Push erlauben, Testnachricht senden;
-   - Testkauf mit einem Sandbox-Konto;
-   - Käufe wiederherstellen;
    - Konto löschen.
 6. Zur Prüfung einreichen. Für den App-Review:
    - ein Demo-Konto mit Anmeldecode;
@@ -82,6 +74,5 @@ Test im nachgespielten iPhone: `/opt/investtimer-qa/venv/bin/python tests/ui/tes
   Xcode-Projekt: `ruby ios/widget_einbauen.rb` (xcodeproj-Gem, mehrfach ausführbar, Ergebnis ist eingecheckt).
 - **Kauf-Strecke:** fertig (RevenueCat, Monats-/Jahresabo, Abgleich mit Stripe im Konto auf Branch test), aber per Build-Konstante aus:
   `IT_APP_KAUF=1 node bauen.mjs` schaltet sie ein (steht fest im App-Paket, kein Fernschalter, Regel 2.3.1). Nur per App-Update mit Review.
-- **TestFlight:** `.github/workflows/ios-testflight.yml` + `ios/App/fastlane/Fastfile`, startet mit Tag `app-v<Version>`; aktiv erst mit
-  Repository-Variable `APPLE_SECRETS_DA=true` und den Secrets (siehe `/root/app-anleitung-michel.md`).
+- **TestFlight:** `.github/workflows/ios-testflight.yml` + `ios/App/fastlane/Fastfile`, startet mit Tag `app-v<Version>`; läuft erst, wenn die vier Secrets da sind (siehe `/root/app-anleitung-michel.md`).
 - **Screenshots:** `tools/app_screenshots.py` (6,9" und 6,5"), Texte und Datenschutz-Entwurf: `docs/app-store.md`.
