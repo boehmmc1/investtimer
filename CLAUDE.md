@@ -139,6 +139,8 @@ Zusätzlich gilt ein Lauf als hängend, wenn sein Log 15 Min. nicht wächst.
   Externe Erreichbarkeit: .github/workflows/erreichbarkeit.yml (alle 5 Min., Fehler -> GitHub-Mail an den Repo-Inhaber).
 - Teilen v2 (20.11.2026 abends): IT_TEILEN_AKTUELL=1 (Michel). Eingeloggt: `/api/teilen/stand` (gleiche Quelle wie /api/aktuell, `_it_aktuell_roh`) und
   `/api/teilen/bild?aktuell=1` rendern je Wert+Zeitstempel einmal nach `/var/lib/investtimer/teilen/live/<JJJJ-MM-TTTHHMM>/` (oeffentlich, 30 Tage),
+  Aufbewahrung live/: `teilen_bilder.live_aufraeumen` (nach dem Rendern, max. 1x/Std. je Prozess, auch in den APIs): live 30 Tage,
+  Testumgebung (IT_TESTUMGEBUNG=1, /var/lib/investtimer-test-teilen) 7 Tage, ueberschreibbar mit IT_TEILEN_LIVE_TAGE (seit 22.12.2026).
   Links `/s/wert/<stamp>`, `/s/verlauf/<Z>/<stamp>` (og:image = geteiltes Bild, fehlendes Querformat wird nachgerendert), Ziel `?geteilt=..&st=..` -> Band.
   Verlauf-Endpunkt eingeloggt = IT.live (`vMitAktuell` in tools/verlauf.js). Neue API-Pfade brauchen eine eigene nginx-Location (UI-Tests sehen das nicht!).
 - Verlauf erkunden (20.11.2026): Werte-Zeile `.verlauf-wertzeile` ueber dem Chart, Pointer-Events + rAF + binaere Suche (`vPos`, `vNaechster`),
