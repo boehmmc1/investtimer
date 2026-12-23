@@ -49,7 +49,7 @@ der Sicherheit und der Abwehr von Missbrauch.</p>
 <li>Fehlerprotokolle: Tritt in deinem Browser ein technischer Fehler auf, sendet die Seite eine kurze Fehlerbeschreibung an meinen Server: Fehlermeldung, Stelle im Programmcode, gerade geöffneter Bereich, App-Version und grob Gerät und Browser (z. B. „iOS Safari, installiert“). Keine E-Mail-Adresse, keine Nutzerkennung, keine Eingaben. Gleiche Fehler werden zusammengefasst und gezählt, nach 30 Tagen gelöscht. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem fehlerfreien Betrieb).</li>
 </ul>
 
-<h2>3. Speicher im Browser</h2>
+<h2>3. Speicher im Browser und in der App</h2>
 <p>InvestTimer speichert nur das im Browser (localStorage und Speicher des Service Workers), was für die Funktion nötig ist:</p>
 <ul>
 <li>nach der Anmeldung die Sitzung (Zugangs- und Erneuerungsschlüssel), damit du angemeldet bleibst. Beim Abmelden wird sie gelöscht.</li>
@@ -58,6 +58,13 @@ der Sicherheit und der Abwehr von Missbrauch.</p>
 </ul>
 <p>Rechtsgrundlage für den Zugriff auf dein Gerät ist § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den von dir gewünschten Dienst).
 Du kannst diese Daten jederzeit in deinem Browser löschen.</p>
+<p>In der iPhone-App liegen dieselben Daten im Speicher der App, ohne Service Worker. Dazu kommen nur auf deinem iPhone:</p>
+<ul>
+<li>für das Widget der zuletzt geladene Marktstress-Wert mit Zeitpunkt, deine Sprache und der Zugangsschlüssel deiner Sitzung. Damit lädt das Widget den aktuellen Wert selbst von meinem Server. Beim Abmelden wird der Zugangsschlüssel aus dem Widget-Speicher gelöscht.</li>
+<li>deine Zustimmung zur KI mit Zeitpunkt und Nutzerkennung (siehe Abschnitt 5), bis du sie widerrufst oder die App löschst.</li>
+<li>die Push-Adresse deines Geräts, sobald du Mitteilungen erlaubst (siehe Abschnitt 6).</li>
+</ul>
+<p>Auch hier ist die Rechtsgrundlage § 25 Abs. 2 Nr. 2 TDDDG. Den Download der App wickelt Apple in eigener Verantwortung ab.</p>
 
 <h2>4. Anmeldung und Konto</h2>
 <p>Für die Anmeldung gibst du deine E-Mail-Adresse und ein Passwort (mindestens 10 Zeichen) an. Zur Bestätigung deiner Adresse, zum Zurücksetzen
@@ -80,6 +87,7 @@ Bitte gib in deinen Fragen keine persönlichen Angaben ein.</p>
 <ul>
 <li>Auf dem InvestTimer-Server werden deine Fragen und Antworten nicht gespeichert. Für das Kontingent wird die Anzahl deiner Fragen je Konto und Tag auf dem InvestTimer-Server gespeichert (ohne Inhalt) und nach zwei Monaten gelöscht. Je IP-Adresse wird bis zum Ende des Tages nur im Arbeitsspeicher gezählt.</li>
 <li>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der KI-Funktion), für das Tageslimit Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch).</li>
+<li>In der iPhone-App fragt InvestTimer vor deiner ersten Frage nach deiner Zustimmung. Ohne sie wird nichts an Anthropic übermittelt, der Rest der App funktioniert weiter. Rechtsgrundlage ist dort deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit unter „Konto“ mit Wirkung für die Zukunft widerrufen. Die Zustimmung wird nur auf deinem Gerät gespeichert.</li>
 <li>Anthropic verarbeitet die Daten als Auftragsverarbeiter auf Grundlage eines Vertrags mit EU-Standardvertragsklauseln. Nach den Bedingungen von Anthropic werden Eingaben und Antworten nicht zum Training verwendet und innerhalb von 30 Tagen gelöscht. Länger, bis zu zwei Jahre, bewahrt Anthropic sie nur auf, wenn eine Anfrage als Verstoß gegen die Nutzungsrichtlinien erkannt wird oder ein Gesetz es verlangt.</li>
 <li>Die Antworten erzeugt eine KI. Sie können Fehler enthalten und sind keine Anlageberatung.</li>
 </ul>
@@ -87,12 +95,13 @@ Bitte gib in deinen Fragen keine persönlichen Angaben ein.</p>
 <h2>6. Alarme per Push-Mitteilung und E-Mail</h2>
 <p>Angemeldet kannst du Alarme mit einer eigenen Schwelle anlegen und Mitteilungen auf deinem Gerät einschalten. Dafür speichern wir
 deine Nutzerkennung, Richtung und Schwelle jedes Alarms und, sobald du Mitteilungen erlaubst, die Push-Adresse deines Geräts.
-Die Push-Adresse erzeugt dein Browser, sie enthält weder Namen noch E-Mail-Adresse. Wählst du für einen Alarm die Benachrichtigung per
+Die Push-Adresse erzeugt dein Browser, in der iPhone-App das Betriebssystem von Apple. Sie enthält weder Namen noch E-Mail-Adresse. Wählst du für einen Alarm die Benachrichtigung per
 E-Mail, speichern wir dazu die E-Mail-Adresse deines Kontos (die du bei der Registrierung bestätigt hast). Alles liegt auf dem Server in Frankfurt am Main.</p>
 <ul>
-<li>Zustellung: Mitteilungen laufen über den Push-Dienst des Herstellers deines Browsers oder Geräts (z. B. Apple, Google, Mozilla oder Microsoft). Der Inhalt ist verschlüsselt, der Dienst sieht nur die Push-Adresse, den Zeitpunkt und die Größe der Nachricht.</li>
+<li>Zustellung im Browser: Mitteilungen laufen über den Push-Dienst des Herstellers deines Browsers oder Geräts (z. B. Apple, Google, Mozilla oder Microsoft). Der Inhalt ist verschlüsselt, der Dienst sieht nur die Push-Adresse, den Zeitpunkt und die Größe der Nachricht.</li>
+<li>Zustellung in der iPhone-App: Mitteilungen laufen über den Push-Dienst von Apple (Apple Push Notification service). Apple erhält die Push-Adresse, den Zeitpunkt und den Text der Mitteilung, zum Beispiel „Marktstress bei 62: über deiner Schwelle von 60.“ Der Weg zu Apple ist verschlüsselt, der Text selbst ist für Apple aber technisch lesbar. Deinen Namen und deine E-Mail-Adresse übermittle ich dabei nicht. Für Personen im Europäischen Wirtschaftsraum ist nach Angaben von Apple die Apple Distribution International Limited, Irland, verantwortlich; für Übermittlungen in die USA nennt Apple die EU-Standardvertragsklauseln.</li>
 <li>E-Mail-Alarme: Versand über Resend (siehe Abschnitt 4) von alarm@investtimer.net, höchstens eine E-Mail je Alarm und Tag. Jede E-Mail enthält einen Link, mit dem du die E-Mails zu diesem Alarm ohne Anmeldung abbestellst; E-Mail-Programme bieten dafür auch eine eigene Abmelde-Schaltfläche an. Die E-Mails enthalten keine Werbung und keine Zählpixel.</li>
-<li>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der Alarm-Funktion). Für die Mitteilungen fragt dein Gerät vorher nach deiner Erlaubnis. Für die Mitteilungen legt InvestTimer auf deinem Gerät einen Service Worker an (§ 25 Abs. 2 Nr. 2 TDDDG).</li>
+<li>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der Alarm-Funktion). Für die Mitteilungen fragt dein Gerät vorher nach deiner Erlaubnis. Im Browser legt InvestTimer für die Mitteilungen auf deinem Gerät einen Service Worker an (§ 25 Abs. 2 Nr. 2 TDDDG).</li>
 <li>Speicherdauer: bis du den Alarm löschst, Push ausschaltest, die E-Mails abbestellst oder dein Konto löschst (dabei werden alle Alarme samt E-Mail-Adresse gelöscht). Push-Adressen, die der Push-Dienst als ungültig meldet, werden automatisch gelöscht.</li>
 <li>Abschalten: in den Alarmen mit „Push ausschalten“, über die Kanalwahl je Alarm, über den Abmeldelink in jeder E-Mail oder jederzeit in den Einstellungen deines Geräts.</li>
 </ul>
@@ -112,6 +121,6 @@ Eine E-Mail an die oben genannte Adresse genügt.</p>
 <p>Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der für mich zuständigen
 Landesbeauftragten für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (ldi.nrw.de).</p>
 
-<p class="klein">Stand: November 2026</p>
+<p class="klein">Stand: Dezember 2026</p>
 <footer><a href="/impressum.html">Impressum</a><a href="/datenschutz.html">Datenschutz</a><span class="fuss-hinweis">Keine Anlageberatung</span></footer>
 </main></body></html>
