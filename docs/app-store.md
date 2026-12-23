@@ -99,7 +99,7 @@ Push-Token (APNs) werden zum Konto gespeichert, gelten bei Apple nicht als eigen
   >
   > There are no in-app purchases, subscriptions or paid features in this version. The account can be deleted in the app: Account → Delete account (type “delete”). Legal notice and privacy policy are linked in the Account tab. The interface language can be switched to English under Account → Language.
 - **Warum keine Finanzdienstleistung (für Rückfragen von Apple):** nur allgemeine Marktinformation, für alle gleich; kein Handel, keine Orders, keine Depots, keine persönliche Empfehlung. Richtlinien 3.2.1(viii) (Handel und Geldverwaltung nur durch zugelassene Institute) und 5.1.1(ix) (stark regulierte Bereiche) treffen deshalb nach unserer Einschätzung nicht zu; Apple entscheidet das selbst.
-- **KI erst nach Zustimmung (5.1.2(i)):** `app/app-bruecke.js` fragt vor der ersten Übertragung, sperrt den Aufruf ohne Zustimmung zusätzlich technisch und bietet den Widerruf im Konto. Der Text ist ein Entwurf, Freigabe durch Michel offen.
+- **KI erst nach Zustimmung (5.1.2(i)):** `app/app-bruecke.js` fragt vor der ersten Übertragung, sperrt den Aufruf ohne Zustimmung zusätzlich technisch und bietet den Widerruf im Konto. Text am 23.12.2026 von Michel freigegeben.
 - **Konto löschen in der App:** Konto → Mein Konto → „Konto löschen“ (Eingabe „löschen“), löscht Anmeldung, Alarme, Push-Geräte, KI-Verlauf.
 - **Impressum und Datenschutz:** im Fuß jeder Ansicht und im Konto erreichbar (`impressum.html`, `datenschutz.html` im App-Paket).
 - **Regel 4.2 (Minimum Functionality):** native Mitteilungen (APNs) mit Einstellung je Alarm (Push, E-Mail oder beides), Homescreen-Widget (WidgetKit), sofortiges Neuladen beim Öffnen.

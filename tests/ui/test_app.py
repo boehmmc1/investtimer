@@ -154,6 +154,12 @@ async def main():
             await pg.click('[data-konto="passwort"]'); await pg.wait_for_timeout(500); texte['mein konto'] = await pg.evaluate(TEXT)
             treffer = [(k, KAUF.search(v).group(0)) for k, v in texte.items() if KAUF.search(v)]
             pruefe(not treffer, f'{sp}: Premium-Pflicht am Server: kein Kauf-Hinweis {treffer}')
+            # Zusage der Datenschutzerklaerung: beim Abmelden verschwindet der Zugangsschluessel aus dem Widget-Speicher
+            harness.ZUSTAND['pflicht'] = False
+            await pg.reload(); await pg.wait_for_timeout(1500)
+            vorher = (await pg.evaluate('window.__widget') or {}).get('token')
+            await ansicht('konto'); await pg.click('[data-konto="abmelden"]'); await pg.wait_for_timeout(700)
+            pruefe(bool(vorher) and (await pg.evaluate('window.__widget')).get('token') == '', f'{sp}: Abmelden löscht den Zugangsschlüssel im Widget')
             pruefe(not js, f'{sp}: keine Fehler in der Konsole {js[:3]}')
             await ctx.close()
         await b.close()

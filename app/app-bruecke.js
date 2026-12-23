@@ -39,7 +39,7 @@
   }
 
   // --- KI: Zustimmung vor der ersten Uebertragung an den Anbieter (App-Review 5.1.2(i)). Je Konto auf dem Geraet gemerkt, im Konto
-  //     widerrufbar. Aendert sich der Inhalt wesentlich: KI_STAND erhoehen, dann fragt die App neu. Text: Entwurf, Freigabe durch Michel. ---
+  //     widerrufbar. Aendert sich der Inhalt wesentlich: KI_STAND erhoehen, dann fragt die App neu. Text am 23.12.2026 von Michel freigegeben. ---
   const KI_STAND = 1, KI_KEY = "investtimer-ki-zustimmung";
   const en = () => document.documentElement.lang === "en";
   const KI_TEXT = { de: {
